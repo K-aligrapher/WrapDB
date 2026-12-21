@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -18,10 +19,16 @@ struct QueryResult {
   std::vector<std::string> trace;       // per-stage execution trace
   std::vector<std::string> plan_lines;  // placement estimate (EXPLAIN / auto mode)
   std::vector<StageStat> stages;        // structured per-stage measurements (feed the cost model)
-  std::string device_used;              // "cpu" | "gpu"
+  std::string device_used;              // "cpu" | "gpu" | "hybrid"
+  std::string phase_devices;            // hybrid only: devices of the scan, join and tail phases, e.g. "gpu,gpu,cpu"
   double ms = 0;
   bool explain = false;                 // print plan_lines/trace instead of rows
 };
+
+// Device of each execution phase (scan, join, tail): "cpu" or "gpu".
+using PhaseDevices = std::array<std::string, PH_COUNT>;
+std::string phase_devices_str(const PhaseDevices& d);   // "gpu,cpu,cpu"
+bool parse_phase_devices(const std::string& s, PhaseDevices& out);
 
 // Predicted cost of one stage on both devices.
 struct StageEstimate {
@@ -36,7 +43,11 @@ struct PlacementEstimate {
   double cpu_ms = 0, gpu_ms = 0;      // gpu_ms includes upload_ms
   bool gpu_feasible = false;
   std::string gpu_reason;             // why the GPU is not feasible, if so
-  std::string choice = "cpu";
+  std::string choice = "cpu";         // "cpu" | "gpu" | "hybrid"
+  bool has_hybrid = false;            // a mixed CPU/GPU plan was priced (best one below)
+  PhaseDevices hybrid_dev;            // best mixed plan: device per phase
+  double hybrid_ms = 0;               // its predicted cost, including column uploads and hand-off transfers
+  double handoff_ms = 0;              // the transfer share of hybrid_ms
   std::vector<std::string> lines;     // human-readable breakdown
 };
 
@@ -47,6 +58,8 @@ struct DecisionRecord {
   std::string chosen;
   double actual_ms = 0;  // wall time of the executed query (excludes the optimizer itself)
   double decide_ms = 0;  // time spent estimating
+  double est_hybrid_ms = 0;  // best mixed plan (0 = none priced)
+  std::string phases;        // devices of the executed phases when chosen == "hybrid"
 };
 
 class Engine {
@@ -58,6 +71,9 @@ class Engine {
   // plan() then run on `device`: "cpu", "gpu", or "auto" (cost-based placement).
   QueryResult execute(const std::string& sql);
   QueryResult execute_cpu(PlannedQuery& pq);
+  QueryResult execute_cpu_slice(PlannedQuery& pq, int from, int to, std::vector<HostRel>& io);
+  // Hybrid execution: each phase (scan, join, tail) on its own device, with row-id hand-offs in between.
+  QueryResult execute_hybrid(PlannedQuery& pq, const PhaseDevices& dev);
 
   void set_gpu_backend(std::shared_ptr<Backend> b) { gpu_ = std::move(b); }
   bool has_gpu() const { return gpu_ != nullptr; }

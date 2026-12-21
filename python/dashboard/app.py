@@ -22,6 +22,7 @@ from warpdb import queries  # noqa: E402
 st.set_page_config(page_title="WarpDB", page_icon="⚡", layout="wide")
 
 CPU_C, GPU_C, ACCENT = "#4C78A8", "#59A14F", "#F28E2B"
+HYB_C = "#B07AA1"
 OP_COLORS = {"scan": "#4C78A8", "join": "#F28E2B", "aggregate": "#59A14F", "sort": "#B07AA1", "project": "#9C755F",
              "upload": "#E15759"}
 
@@ -115,7 +116,7 @@ tab_q, tab_opt, tab_gpu, tab_bench = st.tabs(["Query", "Optimizer", "GPU & JIT",
 with tab_q:
     c1, c2, c3 = st.columns([3, 1, 1])
     preset = c1.selectbox("Example", list(queries.ALL), key="preset")
-    device = c2.selectbox("Device", ["auto", "cpu", "gpu"] if db.has_gpu else ["cpu"], key="device")
+    device = c2.selectbox("Device", ["auto", "cpu", "gpu", "hybrid"] if db.has_gpu else ["cpu"], key="device")
     jit_on = c3.checkbox("JIT fusion", value=True, disabled=not db.has_gpu, key="jit")
     if st.session_state.get("_last_preset") != preset:
         st.session_state["sql"] = queries.one_line(queries.ALL[preset])
@@ -136,7 +137,11 @@ with tab_q:
     if res is not None:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Execution time", f"{res.ms:.2f} ms")
-        m2.metric("Ran on", (res.device or "?").upper())
+        ran = (res.device or "?").upper()
+        if res.device == "hybrid" and res.phase_devices:
+            sc, jn, tl = res.phase_devices.split(",")
+            ran = f"HYBRID  (scan {sc} · join {jn} · tail {tl})"
+        m2.metric("Ran on", ran)
         m3.metric("Rows", f"{res.nrows:,}")
         fused = any("jit-fused" in t for t in res.trace)
         m4.metric("JIT-fused kernels", "yes" if fused else "no")
@@ -182,6 +187,11 @@ with tab_opt:
             st.metric("Decision", choice)
             st.metric("Estimated CPU", f"{est['cpu_ms']:.2f} ms")
             st.metric("Estimated GPU", f"{est['gpu_ms']:.2f} ms", help="includes PCIe upload of cold columns")
+            if est.get("has_hybrid"):
+                st.metric("Estimated best hybrid", f"{est['hybrid_ms']:.2f} ms",
+                          help="phases (scan, join, tail): " + est["hybrid_phases"] +
+                               f"; includes {est['hybrid_handoff_ms']:.2f} ms of CPU<->GPU hand-off. "
+                               "Chosen only if it beats the best single device by 20%.")
             st.caption(f"{est['cols_cold']}/{est['cols_total']} referenced columns are cold in VRAM "
                        f"({est['upload_mb']:.1f} MB to upload)")
             if not est["gpu_feasible"]:
@@ -233,9 +243,10 @@ with tab_opt:
     if len(dec) == 0:
         st.caption("Run queries with Device = auto to populate the log.")
     else:
-        dec["est_chosen_ms"] = np.where(dec["chosen"] == "gpu", dec["est_gpu_ms"], dec["est_cpu_ms"])
+        dec["est_chosen_ms"] = np.select([dec["chosen"] == "gpu", dec["chosen"] == "hybrid"],
+                                         [dec["est_gpu_ms"], dec["est_hybrid_ms"]], default=dec["est_cpu_ms"])
         fig = go.Figure()
-        for dev, col in (("cpu", CPU_C), ("gpu", GPU_C)):
+        for dev, col in (("cpu", CPU_C), ("gpu", GPU_C), ("hybrid", HYB_C)):
             d = dec[dec["chosen"] == dev]
             fig.add_scatter(x=d["est_chosen_ms"], y=d["actual_ms"], mode="markers", name=f"ran on {dev}",
                             marker=dict(color=col, size=9), text=d["sql"].str.slice(0, 60))

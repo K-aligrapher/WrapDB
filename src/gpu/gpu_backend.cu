@@ -1305,6 +1305,11 @@ bool GpuBackend::measure_hardware(HwProfile& hw) {
 }
 
 QueryResult GpuBackend::execute(Engine& eng, PlannedQuery& pq) {
+  std::vector<HostRel> io;
+  return execute_slice(eng, pq, PH_SCAN, PH_TAIL, io);
+}
+
+QueryResult GpuBackend::execute_slice(Engine& eng, PlannedQuery& pq, int from, int to, std::vector<HostRel>& io) {
   Timer total;
   Select& s = pq.sel;
   const TableVec& tabs = pq.tabs;
@@ -1322,12 +1327,61 @@ QueryResult GpuBackend::execute(Engine& eng, PlannedQuery& pq) {
   jc.force_cap = impl_->jit_force_cap;
   // A single-table aggregate query is compiled as ONE kernel (scan + filter + group + aggregate), so its scan stage
   // is skipped here. If that pipeline turns out to be unsupported the scan is performed in the aggregate branch.
-  const bool fused_single = jc.enabled && T == 1 && pq.agg_mode;
+  const bool fused_single = jc.enabled && T == 1 && pq.agg_mode && from == PH_SCAN && to == PH_TAIL;
+
+  // Hand-offs with the CPU: row-id relations cross PCIe at phase boundaries (hybrid execution).
+  double handoff_ms = 0, handoff_mb = 0;
+  auto upload_rel = [&](const HostRel& h) {
+    Timer th;
+    DRel d;
+    d.tbls = h.tbls;
+    d.n = h.n;
+    for (auto& v : h.rid) {
+      d.rid.emplace_back(h.n);
+      d.rid.back().from_host(v.data(), h.n);
+      handoff_mb += static_cast<double>(h.n) * 4 / 1e6;
+    }
+    handoff_ms += th.ms();
+    return d;
+  };
+  auto download_rel = [&](const DRel& d) {
+    Timer th;
+    HostRel h;
+    h.tbls = d.tbls;
+    h.n = d.n;
+    for (auto& g : d.rid) {
+      h.rid.push_back(g.to_host(d.n));
+      handoff_mb += static_cast<double>(d.n) * 4 / 1e6;
+    }
+    handoff_ms += th.ms();
+    return h;
+  };
+  // Closing bookkeeping shared by full and partial pipelines.
+  auto finish = [&]() {
+    if (ctx.upload_bytes) {
+      trace("gpu column upload (cold): " + std::to_string(ctx.upload_bytes >> 20) + " MB in " + fmt_ms(ctx.upload_ms));
+      res.stages.push_back(make_stat(StageOp::Upload, "columns", static_cast<double>(ctx.upload_bytes) / 1e6, 0, 0, 0, 0,
+                                     ctx.upload_ms));
+    }
+    if (handoff_mb > 0) {
+      trace("gpu<->cpu row-id hand-off: " + fmt_ms(handoff_ms) + " (" + std::to_string(handoff_mb) + " MB)");
+      res.stages.push_back(make_stat(StageOp::Upload, "handoff", handoff_mb, 0, 0, 0, 0, handoff_ms));
+    }
+    auto& al = GpuAllocator::instance();
+    trace("gpu memory: peak " + std::to_string(al.peak() >> 20) + " MB, column cache " +
+          std::to_string(impl_->cache.used() >> 20) + " MB");
+    for (auto& n : jc.notes) trace(n);
+    if (jc.compile_ms > 0) trace("gpu jit: " + fmt_ms(jc.compile_ms) + " spent compiling / loading kernels (excluded from stage times)");
+    res.ms = total.ms();
+    trace("total: " + std::to_string(res.nrows) + " rows in " + fmt_ms(res.ms));
+  };
 
   // ---- scans with pushed-down filters ----
   std::vector<DRel> rels(T);
+  if (from == PH_JOIN)
+    for (int k = 0; k < T; ++k) rels[k] = upload_rel(io[k]);
   for (int k = 0; k < T; ++k) {
-    if (fused_single) continue;
+    if (fused_single || from != PH_SCAN) continue;
     Timer t;
     const double up0 = ctx.upload_ms;  // column uploads triggered inside a stage are accounted separately
     const double c0 = jc.compile_ms;   // so are one-off JIT compiles
@@ -1362,9 +1416,17 @@ QueryResult GpuBackend::execute(Engine& eng, PlannedQuery& pq) {
                                    expr_nodes(pq.push[k]), ms));
   }
 
+  if (to == PH_SCAN) {
+    io.clear();
+    for (int k = 0; k < T; ++k) io.push_back(download_rel(rels[k]));
+    finish();
+    return res;
+  }
+
   // ---- joins ----
   DRel cur;
-  {
+  if (from == PH_TAIL) cur = upload_rel(io[0]);
+  if (from <= PH_JOIN) {
     std::vector<bool> joined(T, false);
     std::vector<size_t> rel_n(T);
     for (int k = 0; k < T; ++k) rel_n[k] = rels[k].n;
@@ -1416,13 +1478,19 @@ QueryResult GpuBackend::execute(Engine& eng, PlannedQuery& pq) {
   std::unique_ptr<DScope> scope;
   {
     auto rs = std::make_unique<DRelScope>(tabs, std::move(cur), &ctx);
-    if (!fused_single)  // (single-table fused pipelines evaluate the residual predicates inside the kernel)
+    if (!fused_single && from <= PH_JOIN)  // (single-table fused pipelines evaluate the residual predicates inside the kernel)
       for (auto& c : pq.residual) {
         DVP b = d_eval(*c, *rs);
         Sel sel = select_true(*b);
         rs->set_rows(sel.idx, sel.k);
       }
-    if (!pq.residual.empty() && !fused_single) trace("gpu residual filter -> " + std::to_string(rs->n) + " rows");
+    if (!pq.residual.empty() && !fused_single && from <= PH_JOIN) trace("gpu residual filter -> " + std::to_string(rs->n) + " rows");
+    if (to == PH_JOIN) {
+      io.clear();
+      io.push_back(download_rel(rs->rel));
+      finish();
+      return res;
+    }
 
     if (pq.agg_mode) {
       Timer t;
@@ -1551,18 +1619,7 @@ QueryResult GpuBackend::execute(Engine& eng, PlannedQuery& pq) {
   trace("gpu projection + result download: " + std::to_string(res.nrows) + " rows (" + fmt_ms(pms) + ")");
   res.stages.push_back(make_stat(StageOp::Project, "", static_cast<double>(res.nrows), 0,
                                  static_cast<double>(res.nrows), static_cast<int>(s.items.size()), 0, pms));
-  if (ctx.upload_bytes) {
-    trace("gpu column upload (cold): " + std::to_string(ctx.upload_bytes >> 20) + " MB in " + fmt_ms(ctx.upload_ms));
-    res.stages.push_back(make_stat(StageOp::Upload, "columns", static_cast<double>(ctx.upload_bytes) / 1e6, 0, 0, 0, 0,
-                                   ctx.upload_ms));
-  }
-  auto& al = GpuAllocator::instance();
-  trace("gpu memory: peak " + std::to_string(al.peak() >> 20) + " MB, column cache " +
-        std::to_string(impl_->cache.used() >> 20) + " MB");
-  for (auto& n : jc.notes) trace(n);
-  if (jc.compile_ms > 0) trace("gpu jit: " + fmt_ms(jc.compile_ms) + " spent compiling / loading kernels (excluded from stage times)");
-  res.ms = total.ms();
-  trace("total: " + std::to_string(res.nrows) + " rows in " + fmt_ms(res.ms));
+  finish();
   return res;
 }
 

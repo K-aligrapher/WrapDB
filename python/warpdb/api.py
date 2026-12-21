@@ -26,8 +26,13 @@ class Result:
 
     @property
     def device(self) -> str:
-        """The device the query ran on: 'cpu' or 'gpu' (the optimizer's choice in auto mode)."""
+        """The device the query ran on: 'cpu', 'gpu' or 'hybrid' (the optimizer's choice in auto mode)."""
         return self._raw.device
+
+    @property
+    def phase_devices(self) -> str:
+        """For hybrid runs: the device of the scan, join and tail phases, e.g. 'gpu,gpu,cpu' ('' otherwise)."""
+        return self._raw.phase_devices
 
     @property
     def nrows(self) -> int:
@@ -114,7 +119,7 @@ class Database:
 
     # ---- queries ----
     def sql(self, query: str, device: Optional[str] = None) -> Result:
-        """Run a query. `device` overrides the session device for this one query ('cpu' | 'gpu' | 'auto')."""
+        """Run a query. `device` overrides the session device for this one query ('cpu' | 'gpu' | 'auto' | 'hybrid' | 'hybrid:<scan>,<join>,<tail>')."""
         return Result(self._db.execute(query, device or ""), query)
 
     def estimate(self, query: str) -> Dict[str, Any]:

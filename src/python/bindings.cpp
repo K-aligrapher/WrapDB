@@ -53,6 +53,10 @@ py::dict estimate_to_dict(const PlacementEstimate& e) {
   d["gpu_feasible"] = e.gpu_feasible;
   d["gpu_reason"] = e.gpu_reason;
   d["choice"] = e.choice;
+  d["has_hybrid"] = e.has_hybrid;
+  d["hybrid_ms"] = e.hybrid_ms;
+  d["hybrid_handoff_ms"] = e.handoff_ms;
+  d["hybrid_phases"] = e.has_hybrid ? phase_devices_str(e.hybrid_dev) : std::string();
   d["lines"] = e.lines;
   return d;
 }
@@ -63,6 +67,7 @@ class PyResult {
   size_t nrows() const { return r_.nrows; }
   double ms() const { return r_.ms; }
   const std::string& device() const { return r_.device_used; }
+  const std::string& phase_devices() const { return r_.phase_devices; }
   const std::vector<std::string>& names() const { return r_.names; }
   const std::vector<std::string>& trace() const { return r_.trace; }
   const std::vector<std::string>& plan_lines() const { return r_.plan_lines; }
@@ -225,7 +230,10 @@ class PyDatabase {
 
   std::string get_device() const { return eng_.device; }
   void set_device(const std::string& d) {
-    if (d != "cpu" && d != "gpu" && d != "auto") throw std::invalid_argument("device must be cpu, gpu or auto");
+    PhaseDevices pd;
+    const bool fixed = d.rfind("hybrid:", 0) == 0 && parse_phase_devices(d.substr(7), pd);
+    if (d != "cpu" && d != "gpu" && d != "auto" && d != "hybrid" && !fixed)
+      throw std::invalid_argument("device must be cpu, gpu, auto, hybrid or hybrid:<scan>,<join>,<tail>");
     if (d != "cpu" && !gpu_) throw std::runtime_error("no CUDA device available");
     eng_.device = d;
   }
@@ -286,6 +294,8 @@ class PyDatabase {
       d["chosen"] = r.chosen;
       d["actual_ms"] = r.actual_ms;
       d["decide_ms"] = r.decide_ms;
+      d["est_hybrid_ms"] = r.est_hybrid_ms;
+      d["phases"] = r.phases;
       out.append(d);
     }
     return out;
@@ -365,6 +375,7 @@ PYBIND11_MODULE(_warpdb, m) {
       .def_property_readonly("nrows", &PyResult::nrows)
       .def_property_readonly("ms", &PyResult::ms)
       .def_property_readonly("device", &PyResult::device)
+      .def_property_readonly("phase_devices", &PyResult::phase_devices)
       .def_property_readonly("names", &PyResult::names)
       .def_property_readonly("trace", &PyResult::trace)
       .def_property_readonly("plan_lines", &PyResult::plan_lines)

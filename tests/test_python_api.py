@@ -221,3 +221,61 @@ def test_jit_preload_moves_module_loads_out_of_queries(db, df):
     assert any("jit-fused" in t for t in res.trace)
     assert after["compiles"] == before["compiles"], "preloaded: no NVRTC"
     assert after["load_ms"] == pytest.approx(before["load_ms"]), "preloaded: no module load during the query"
+
+
+# ------------------------------------------------------------------------------------------ hybrid execution
+MIXES = ["gpu,cpu,cpu", "cpu,gpu,cpu", "cpu,cpu,gpu", "gpu,gpu,cpu", "cpu,gpu,gpu", "gpu,cpu,gpu"]
+
+
+@pytest.fixture(scope="module")
+def hdb(df):
+    d = warpdb.connect()
+    d.set_jit(True, min_rows=0)
+    d.load_dataframe("t", df)
+    d.load_dataframe("u", pd.DataFrame({"g": np.arange(12), "name": [f"grp{i}" for i in range(12)],
+                                        "w": np.arange(12) * 1.5}))
+    return d
+
+
+HYBRID_QUERIES = [
+    "select g, count(*) as n, sum(x) as sx from t where x > 10 group by g order by g",
+    "select name, sum(x * w) as s, count(*) as n from t, u where t.g = u.g and x < 80 group by name order by name",
+    "select id, x from t where tag = 'beta' and x > 90 order by x desc, id limit 20",
+    "select count(*) as n, avg(x) as a from t, u where t.g = u.g and u.w > 3 and t.x + u.w > 20",
+]
+
+
+@pytest.mark.parametrize("sql", HYBRID_QUERIES)
+def test_every_mixed_phase_assignment_matches_cpu(hdb, sql):
+    if not hdb.has_gpu:
+        pytest.skip("needs a GPU")
+    want = hdb.sql(sql, device="cpu").to_pandas()
+    for mix in MIXES:
+        res = hdb.sql(sql, device="hybrid:" + mix)
+        assert res.device == "hybrid" and res.phase_devices == mix
+        got = res.to_pandas()
+        pd.testing.assert_frame_equal(got.reset_index(drop=True), want.reset_index(drop=True),
+                                      check_exact=False, rtol=1e-9, atol=1e-9)
+
+
+def test_hybrid_reports_handoff_stage_and_devices(hdb):
+    if not hdb.has_gpu:
+        pytest.skip("needs a GPU")
+    res = hdb.sql(HYBRID_QUERIES[1], device="hybrid:gpu,gpu,cpu")
+    st = res.stages
+    assert {"cpu", "gpu"} <= set(st["device"])
+    assert (st[(st["op"] == "upload") & (st["label"] == "handoff")]["device"] == "gpu").all()
+    assert any("hybrid plan: scan=gpu join=gpu tail=cpu" in t for t in res.trace)
+
+
+def test_estimate_prices_a_hybrid_plan(hdb):
+    if not hdb.has_gpu:
+        pytest.skip("needs a GPU")
+    est = hdb.estimate(HYBRID_QUERIES[1])
+    assert est["has_hybrid"] and est["hybrid_ms"] > 0 and len(est["hybrid_phases"].split(",")) == 3
+    assert est["choice"] in ("cpu", "gpu", "hybrid")
+
+
+def test_bad_hybrid_spec_is_rejected(hdb):
+    with pytest.raises(Exception):
+        hdb.device = "hybrid:gpu,cpu"

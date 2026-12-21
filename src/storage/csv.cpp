@@ -108,8 +108,8 @@ std::shared_ptr<Table> load_csv(const std::string& path, const std::string& tabl
   auto line_range = [&](size_t i, const char*& b, const char*& e) {
     b = base + starts[i];
     e = (i + 1 < starts.size()) ? base + starts[i + 1] - 1 : base + size;
-    if (e > b && e[-1] == '\r') --e;
-    if (e > b && *(e - 1) == '\n') --e;
+    if (e > b && e[-1] == '\n') --e;  // last line of a file ending in a newline
+    if (e > b && e[-1] == '\r') --e;  // CRLF
   };
   // drop trailing empty lines
   while (!starts.empty()) {

@@ -115,8 +115,12 @@ bool run_command(Engine& eng, Settings& st, const std::string& line) {
   const std::string& c = a[0];
   if (c == ".quit" || c == ".exit") return false;
   if (c == ".device") {
-    if (a.size() < 2 || (a[1] != "cpu" && a[1] != "gpu" && a[1] != "auto")) throw Error("usage: .device cpu|gpu|auto");
-    if (a[1] == "gpu" && !g_gpu) throw Error("no CUDA device available");
+    PhaseDevices pd;
+    const bool fixed = a.size() >= 2 && a[1].rfind("hybrid:", 0) == 0;
+    if (a.size() < 2 || (a[1] != "cpu" && a[1] != "gpu" && a[1] != "auto" && a[1] != "hybrid" &&
+                         !(fixed && parse_phase_devices(a[1].substr(7), pd))))
+      throw Error("usage: .device cpu|gpu|auto|hybrid|hybrid:<scan>,<join>,<tail>   (e.g. hybrid:gpu,gpu,cpu)");
+    if (a[1] != "cpu" && a[1] != "auto" && !g_gpu) throw Error("no CUDA device available");
     eng.device = a[1];
     std::printf("device = %s\n", eng.device.c_str());
     return true;

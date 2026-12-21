@@ -171,7 +171,7 @@ def main():
     ap.add_argument("--sf", type=float, default=0.1)
     ap.add_argument("--exe", default=os.path.join(ROOT, "build", "release", "warpdb.exe"))
     ap.add_argument("-k", default="", help="only run queries whose name contains this")
-    ap.add_argument("--device", default="cpu", choices=["cpu", "gpu", "auto"], help="WarpDB execution device")
+    ap.add_argument("--device", default="cpu", help="WarpDB execution device: cpu | gpu | auto | hybrid | hybrid:<scan>,<join>,<tail>")
     ap.add_argument("--jit", default="on", choices=["on", "off"], help="GPU JIT pipeline fusion (on = compile for every size)")
     args = ap.parse_args()
 
@@ -194,7 +194,7 @@ def main():
         text, _ = w.run(f".load {t} {os.path.join(ddir, t + '.csv')}")
         print("  " + text.strip())
     print(f"loaded in {time.time() - t0:.1f}s\n")
-    if args.device in ("gpu", "auto"):
+    if args.device != "cpu":
         w.run(f".device {args.device}")
         if args.jit == "on":
             w.run(".jit minrows 0")  # exercise the fused kernels on every input size

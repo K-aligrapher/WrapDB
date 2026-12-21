@@ -22,6 +22,7 @@ class GpuBackend : public Backend {
   ~GpuBackend() override;
   const char* name() const override { return "gpu"; }
   QueryResult execute(Engine& eng, PlannedQuery& pq) override;
+  QueryResult execute_slice(Engine& eng, PlannedQuery& pq, int from, int to, std::vector<HostRel>& io) override;
 
   GpuMemStats mem_stats() const;
   void drop_cache() override;  // evict all resident columns (to measure cold queries)

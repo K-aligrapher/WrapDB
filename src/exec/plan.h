@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "common/util.h"
 #include "optimizer/cost_model.h"
 #include "sql/ast.h"
 #include "storage/table.h"
@@ -28,6 +29,22 @@ struct PlannedQuery {
   std::vector<ExprP> residual;            // everything else, applied after the joins
 };
 
+// A relation of row ids: rid[k][row] is the base-table row of FROM-table tbls[k]. This is the hand-off format
+// between execution phases, so a phase can run on the CPU and the next one on the GPU.
+struct HostRel {
+  std::vector<int> tbls;                   // FROM-clause indexes present
+  std::vector<std::vector<uint32_t>> rid;  // rid[k][row] = base-table row of tbls[k]
+  size_t n = 0;
+  int pos(int t) const {
+    for (size_t i = 0; i < tbls.size(); ++i)
+      if (tbls[i] == t) return static_cast<int>(i);
+    return -1;
+  }
+};
+
+// Execution phases. A query is scans -> joins (+ residual filters) -> tail (aggregate, sort, limit, projection).
+enum Phase : int { PH_SCAN = 0, PH_JOIN = 1, PH_TAIL = 2, PH_COUNT = 3 };
+
 struct QueryResult;
 class Engine;
 
@@ -37,6 +54,9 @@ class Backend {
   virtual ~Backend() = default;
   virtual const char* name() const = 0;
   virtual QueryResult execute(Engine& eng, PlannedQuery& pq) = 0;
+  // Run phases [from, to] (inclusive) only. Input (from > PH_SCAN) is read from `io`, output (to < PH_TAIL) is written
+  // to it: io holds one relation per FROM table after PH_SCAN, and a single relation after PH_JOIN.
+  virtual QueryResult execute_slice(Engine& eng, PlannedQuery& pq, int from, int to, std::vector<HostRel>& io);
 
   // ---- hooks used by the placement optimizer (defaults describe "no device memory") ----
   virtual bool column_resident(const Column&) const { return false; }  // is the column already in VRAM?

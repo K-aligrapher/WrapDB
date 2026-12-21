@@ -179,6 +179,85 @@ PlacementEstimate Engine::estimate_placement(PlannedQuery& pq) {
   est.gpu_ms += est.upload_ms;
   est.choice = (est.gpu_feasible && est.gpu_ms < est.cpu_ms) ? "gpu" : "cpu";
 
+  // ---- hybrid: scan / join / tail may each run on a different device ----
+  // Phases hand over row-id relations (4 bytes per row per table), which cross PCIe when the device changes. Every
+  // phase on the GPU needs its own columns resident in VRAM (uploaded once, shared between GPU phases).
+  double phase_ms[PH_COUNT][2] = {};  // [phase][0 = cpu, 1 = gpu]
+  for (auto& e : est.stages) {
+    int ph = e.stat.op == StageOp::Scan ? PH_SCAN : e.stat.op == StageOp::Join ? PH_JOIN : PH_TAIL;
+    phase_ms[ph][0] += e.cpu_ms;
+    phase_ms[ph][1] += e.gpu_ms;
+  }
+  std::set<std::pair<int, int>> pcols[PH_COUNT];
+  for (auto& v : pq.push) for (auto& e : v) collect_cols(*e, pcols[PH_SCAN]);
+  for (auto& e : pq.edges) { collect_cols(*e.ea, pcols[PH_JOIN]); collect_cols(*e.eb, pcols[PH_JOIN]); }
+  for (auto& e : pq.residual) collect_cols(*e, pcols[PH_JOIN]);
+  for (auto& e : s.group_by) collect_cols(*e, pcols[PH_TAIL]);
+  for (auto& e : pq.aggs) collect_cols(*e, pcols[PH_TAIL]);
+  for (auto& it : s.items) collect_cols(*it.e, pcols[PH_TAIL]);
+  if (s.having) collect_cols(*s.having, pcols[PH_TAIL]);
+  for (auto& o : s.order_by) collect_cols(*o.e, pcols[PH_TAIL]);
+
+  double scan_rows = 0;
+  for (size_t r : rel_n) scan_rows += static_cast<double>(r);
+  const double mb_scan_join = scan_rows * 4 / 1e6;
+  const double mb_join_tail = cur_n * static_cast<double>(T) * 4 / 1e6;
+  auto xfer_ms = [&](double mb) {
+    StageStat x;
+    x.op = StageOp::Upload;
+    x.gpu = true;
+    x.rows_in = mb;
+    return mb > 0 ? cost.predict(x) : 0.0;
+  };
+
+  double best_ms = 1e300, best_xfer = 0;
+  if (gpu_) {
+    for (int mask = 1; mask < (1 << PH_COUNT) - 1; ++mask) {  // 1..6: every mixed assignment (bit set = GPU)
+      auto on_gpu = [&](int ph) { return (mask >> ph & 1) != 0; };
+      // A single-table aggregate runs on the GPU as ONE fused scan+aggregate kernel; splitting it would break the
+      // fusion that the per-stage cost model has learned, so such queries stay on one device.
+      if (T == 1 && pq.agg_mode && on_gpu(PH_SCAN) != on_gpu(PH_TAIL)) continue;
+      std::set<std::pair<int, int>> need;
+      double ms = 0;
+      for (int ph = 0; ph < PH_COUNT; ++ph) {
+        ms += phase_ms[ph][on_gpu(ph) ? 1 : 0];
+        if (on_gpu(ph)) need.insert(pcols[ph].begin(), pcols[ph].end());
+      }
+      double bytes = 0, cold = 0;
+      for (auto& [t, c] : need) {
+        const Column& col = *pq.tabs[t]->cols[c];
+        double b = static_cast<double>(col.size()) * ((col.type == Type::INT64 || col.type == Type::FLOAT64) ? 8 : 4);
+        bytes += b;
+        if (!gpu_->column_resident(col)) cold += b;
+      }
+      if (bytes > static_cast<double>(gpu_->cache_budget_bytes())) continue;
+      double x = 0;
+      if (on_gpu(PH_SCAN) != on_gpu(PH_JOIN)) x += xfer_ms(mb_scan_join);
+      if (on_gpu(PH_JOIN) != on_gpu(PH_TAIL)) x += xfer_ms(mb_join_tail);
+      ms += x;
+      if (cold > 0) {
+        StageStat up;
+        up.op = StageOp::Upload;
+        up.gpu = true;
+        up.rows_in = cold / 1e6;
+        ms += cost.predict(up);
+      }
+      if (ms < best_ms) {
+        best_ms = ms;
+        best_xfer = x;
+        for (int ph = 0; ph < PH_COUNT; ++ph) est.hybrid_dev[ph] = on_gpu(ph) ? "gpu" : "cpu";
+      }
+    }
+    if (best_ms < 1e299) {
+      est.has_hybrid = true;
+      est.hybrid_ms = best_ms;
+      est.handoff_ms = best_xfer;
+      // A mixed plan must beat the best single-device plan by a margin: its transfer estimates are the least certain.
+      const double single = est.gpu_feasible ? std::min(est.cpu_ms, est.gpu_ms) : est.cpu_ms;
+      if (best_ms < 0.8 * single && single - best_ms > 0.5) est.choice = "hybrid";
+    }
+  }
+
   // ---- explanation ----
   auto& L = est.lines;
   char b[200];
@@ -201,12 +280,20 @@ PlacementEstimate Engine::estimate_placement(PlannedQuery& pq) {
   L.push_back(b);
   std::snprintf(b, sizeof b, "  %-22s %-28s %10.3f %10.3f", "TOTAL", "", est.cpu_ms, est.gpu_ms);
   L.push_back(b);
+  if (est.has_hybrid) {
+    std::snprintf(b, sizeof b, "  %-22s %-28s %10s %10.3f", "HYBRID (best mix)",
+                  ("scan=" + est.hybrid_dev[0] + " join=" + est.hybrid_dev[1] + " tail=" + est.hybrid_dev[2]).c_str(), "-",
+                  est.hybrid_ms);
+    L.push_back(b);
+    L.push_back("    (includes " + fmt("%.3f", est.handoff_ms) + " ms of CPU<->GPU row-id hand-off; a mixed plan must beat the best single device by 20% and 0.5 ms)");
+  }
   std::string why;
-  if (!est.gpu_feasible) why = " (GPU not feasible: " + est.gpu_reason + ")";
+  if (est.choice == "hybrid") why = " (" + fmt("%.1f", std::min(est.cpu_ms, est.gpu_feasible ? est.gpu_ms : est.cpu_ms) / std::max(est.hybrid_ms, 1e-9)) + "x faster than the best single device)";
+  else if (!est.gpu_feasible) why = " (GPU not feasible: " + est.gpu_reason + ")";
   else if (est.choice == "gpu") why = " (" + fmt("%.1f", est.cpu_ms / std::max(est.gpu_ms, 1e-9)) + "x faster than CPU)";
   else why = " (" + fmt("%.1f", est.gpu_ms / std::max(est.cpu_ms, 1e-9)) + "x faster than GPU" +
              (est.cols_cold ? ", including PCIe upload" : "") + ")";
-  L.push_back("  decision: " + std::string(est.choice == "gpu" ? "GPU" : "CPU") + why);
+  L.push_back("  decision: " + std::string(est.choice == "gpu" ? "GPU" : est.choice == "hybrid" ? "HYBRID" : "CPU") + why);
   return est;
 }
 
@@ -217,6 +304,7 @@ QueryResult Engine::explain_only(PlannedQuery& pq) {
   r.explain = true;
   r.plan_lines = est.lines;
   r.device_used = device == "auto" ? est.choice : device;
+  if (device == "auto" && est.choice == "hybrid") r.phase_devices = phase_devices_str(est.hybrid_dev);
   return r;
 }
 

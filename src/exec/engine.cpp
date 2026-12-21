@@ -17,16 +17,7 @@ constexpr uint32_t NONE = 0xFFFFFFFFu;
 // ------------------------------------------------------------------------------------------
 // Relations: late-materialized row-id lists over base tables.
 // ------------------------------------------------------------------------------------------
-struct Relation {
-  std::vector<int> tbls;                  // FROM-clause indexes present
-  std::vector<std::vector<uint32_t>> rid;  // rid[k][row] = base-table row of tbls[k]
-  size_t n = 0;
-  int pos(int t) const {
-    for (size_t i = 0; i < tbls.size(); ++i)
-      if (tbls[i] == t) return static_cast<int>(i);
-    return -1;
-  }
-};
+using Relation = HostRel;
 
 Relation compose(const Relation& r, const std::vector<uint32_t>& idx) {
   Relation o;
@@ -697,6 +688,10 @@ int distinct_columns(const std::vector<ExprP>& exprs) {
   return static_cast<int>(cols.size());
 }
 
+QueryResult Backend::execute_slice(Engine&, PlannedQuery&, int, int, std::vector<HostRel>&) {
+  throw Error("this backend cannot run partial pipelines");
+}
+
 QueryResult Engine::execute(const std::string& sql) {
   PlannedQuery pq = plan(sql);
   if (pq.sel.explain && !pq.sel.analyze) return explain_only(pq);  // estimates only, nothing is executed
@@ -704,27 +699,81 @@ QueryResult Engine::execute(const std::string& sql) {
   std::string dev = device;
   PlacementEstimate est;
   double decide_ms = 0;
+  PhaseDevices forced;
   const bool automatic = dev == "auto";
-  if (automatic) {
+  const bool hybrid_any = dev == "hybrid";            // force the best mixed plan
+  const bool hybrid_fixed = dev.rfind("hybrid:", 0) == 0;  // "hybrid:gpu,cpu,cpu"
+  if (hybrid_fixed) {
+    if (!parse_phase_devices(dev.substr(7), forced)) throw Error("usage: hybrid:<scan>,<join>,<tail> with cpu|gpu each");
+    dev = "hybrid";
+  }
+  if (automatic || hybrid_any) {
     Timer td;
     ensure_calibrated();
     td.reset();
     est = estimate_placement(pq);
     decide_ms = td.ms();
-    dev = est.choice;
+    if (hybrid_any) {
+      if (!est.has_hybrid) throw Error("no feasible hybrid plan (needs a GPU)");
+      dev = "hybrid";
+    } else {
+      dev = est.choice;
+    }
   }
-  if (dev == "gpu" && !gpu_) throw Error("no GPU backend available");
+  if ((dev == "gpu" || dev == "hybrid") && !gpu_) throw Error("no GPU backend available");
 
-  QueryResult r = (dev == "gpu") ? gpu_->execute(*this, pq) : execute_cpu(pq);
+  PhaseDevices phases = hybrid_fixed ? forced : est.hybrid_dev;
+  QueryResult r = dev == "hybrid" ? execute_hybrid(pq, phases) : dev == "gpu" ? gpu_->execute(*this, pq) : execute_cpu(pq);
   r.explain = pq.sel.explain;
   r.device_used = dev;
   if (learn)
     for (auto& st : r.stages) cost.observe(st);
-  if (automatic) {
+  if (automatic || hybrid_any) {
     r.plan_lines = est.lines;
-    decisions.push_back({sql, est.cpu_ms, est.gpu_ms, dev, r.ms, decide_ms});
+    decisions.push_back({sql, est.cpu_ms, est.gpu_ms, dev, r.ms, decide_ms, est.has_hybrid ? est.hybrid_ms : 0,
+                         dev == "hybrid" ? phase_devices_str(phases) : ""});
   }
   return r;
+}
+
+std::string phase_devices_str(const PhaseDevices& d) { return d[0] + "," + d[1] + "," + d[2]; }
+
+bool parse_phase_devices(const std::string& s, PhaseDevices& out) {
+  size_t a = 0;
+  for (int i = 0; i < PH_COUNT; ++i) {
+    size_t b = i + 1 < PH_COUNT ? s.find(',', a) : s.size();
+    if (b == std::string::npos) return false;
+    out[i] = s.substr(a, b - a);
+    if (out[i] != "cpu" && out[i] != "gpu") return false;
+    a = b + 1;
+  }
+  return true;
+}
+
+QueryResult Engine::execute_hybrid(PlannedQuery& pq, const PhaseDevices& dev) {
+  Timer total;
+  QueryResult out;
+  out.trace.push_back("hybrid plan: scan=" + dev[0] + " join=" + dev[1] + " tail=" + dev[2]);
+  std::vector<HostRel> io;
+  for (int from = 0; from < PH_COUNT;) {
+    int to = from;
+    while (to + 1 < PH_COUNT && dev[to + 1] == dev[from]) ++to;
+    if (dev[from] == "gpu" && !gpu_) throw Error("no GPU backend available");
+    QueryResult r = dev[from] == "gpu" ? gpu_->execute_slice(*this, pq, from, to, io) : execute_cpu_slice(pq, from, to, io);
+    for (auto& t : r.trace)
+      if (t.rfind("total:", 0) != 0) out.trace.push_back(t);
+    for (auto& st : r.stages) out.stages.push_back(st);
+    if (to == PH_TAIL) {
+      out.names = std::move(r.names);
+      out.cols = std::move(r.cols);
+      out.nrows = r.nrows;
+    }
+    from = to + 1;
+  }
+  out.ms = total.ms();
+  out.phase_devices = phase_devices_str(dev);
+  out.trace.push_back("total: " + std::to_string(out.nrows) + " rows in " + fmt_ms(out.ms));
+  return out;
 }
 
 PlannedQuery Engine::plan(const std::string& sql) {
@@ -880,6 +929,11 @@ PlannedQuery Engine::plan(const std::string& sql) {
 }
 
 QueryResult Engine::execute_cpu(PlannedQuery& pq) {
+  std::vector<HostRel> io;
+  return execute_cpu_slice(pq, PH_SCAN, PH_TAIL, io);
+}
+
+QueryResult Engine::execute_cpu_slice(PlannedQuery& pq, int from, int to, std::vector<HostRel>& io) {
   Timer total;
   Select& s = pq.sel;
   TableVec& tabs = pq.tabs;
@@ -895,7 +949,8 @@ QueryResult Engine::execute_cpu(PlannedQuery& pq) {
 
   // ---- scans with pushed-down filters ----
   std::vector<Relation> rels(T);
-  for (int k = 0; k < T; ++k) {
+  if (from == PH_JOIN) rels = std::move(io);
+  for (int k = 0; k < T && from == PH_SCAN; ++k) {
     Timer t;
     Relation r;
     r.tbls = {k};
@@ -915,9 +970,16 @@ QueryResult Engine::execute_cpu(PlannedQuery& pq) {
                                    static_cast<double>(rels[k].n), distinct_columns(push[k]), expr_nodes(push[k]), t.ms()));
   }
 
+  if (to == PH_SCAN) {
+    io = std::move(rels);
+    res.ms = total.ms();
+    return res;
+  }
+
   // ---- joins (greedy: smallest first, always join the smallest connected table) ----
   Relation cur;
-  {
+  if (from == PH_TAIL) cur = std::move(io[0]);
+  if (from <= PH_JOIN) {
     std::vector<bool> joined(T, false);
     std::vector<size_t> rel_n(T);
     for (int k = 0; k < T; ++k) rel_n[k] = rels[k].n;
@@ -967,11 +1029,18 @@ QueryResult Engine::execute_cpu(PlannedQuery& pq) {
   std::unique_ptr<Scope> scope;
   {
     auto rs = std::make_unique<RelScope>(tabs, std::move(cur));
-    for (auto& c : residual) {
-      VP b = eval(*c, *rs);
-      rs->set_rows(select_true(*b));
+    if (from <= PH_JOIN)
+      for (auto& c : residual) {
+        VP b = eval(*c, *rs);
+        rs->set_rows(select_true(*b));
+      }
+    if (!residual.empty() && from <= PH_JOIN) trace("residual filter -> " + std::to_string(rs->n) + " rows");
+    if (to == PH_JOIN) {
+      io.clear();
+      io.push_back(std::move(rs->rel));
+      res.ms = total.ms();
+      return res;
     }
-    if (!residual.empty()) trace("residual filter -> " + std::to_string(rs->n) + " rows");
 
     if (agg_mode) {
       Timer t;
