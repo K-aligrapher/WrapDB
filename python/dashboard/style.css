@@ -382,3 +382,9 @@ textarea {
   border-radius: 0;
   background: transparent;
 }
+[data-testid="stExpander"] summary {
+  font-family: var(--font-mono);
+  font-size: .76rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
