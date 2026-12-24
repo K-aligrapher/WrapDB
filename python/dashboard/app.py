@@ -365,8 +365,8 @@ with tab_bench:
         st.session_state["bench_rows"] = pd.DataFrame(rows)
     bdf = st.session_state.get("bench_rows")
     if bdf is not None and len(bdf):
-        palette = {"WarpDB CPU": CPU_C, "WarpDB GPU warm": GPU_C, "WarpDB GPU cold": "#8CD17D", "WarpDB auto": ACCENT,
-                   "DuckDB": "#B6992D"}
+        palette = {"WarpDB CPU": CPU_C, "WarpDB GPU warm": GPU_C, "WarpDB GPU cold": "#8F9BEA", "WarpDB auto": ACCENT,
+                   "DuckDB": INK}
         fig = go.Figure()
         for eng in bdf["engine"].unique():
             d = bdf[bdf["engine"] == eng]
