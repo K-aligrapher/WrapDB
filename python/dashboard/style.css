@@ -98,3 +98,10 @@ h3 {
 [data-testid="stMarkdownContainer"] p {
   line-height: 1.55;
 }
+code {
+  font-family: var(--font-mono);
+  background: var(--paper-3);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: .05rem .3rem;
+}
