@@ -13,6 +13,9 @@ RULE_STRONG = "rgba(21,24,28,.55)"  # emphasised rule
 GOOD = "#2F6B4F"  # positive verdict, muted ink-green
 BAD = "#7A2F57"  # misses and errors; plum, so the page never turns red
 
+# --- type
+FONT_SANS = "IBM Plex Sans"
+
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
 HYB_C = "#B794F6"
