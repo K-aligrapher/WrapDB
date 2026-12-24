@@ -58,6 +58,16 @@ _LANE_Y = {"cpu": 14, "gpu": 76}
 _GUTTER, _SEG_W, _GAP, _LANE_H = 52, 190, 34, 34
 
 
+def _connector(x1: float, y1: float, x2: float, y2: float, note: bool) -> str:
+    """Link between two phases: a straight line on the same lane, an elbow across lanes."""
+    if y1 == y2:
+        return f'<line class="link" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>'
+    mx = (x1 + x2) / 2
+    path = f'<path class="link xfer" d="M{x1} {y1} H{mx} V{y2} H{x2}"/>'
+    label = f'<text class="xfer-label" x="{mx}" y="{(y1 + y2) / 2 + 3}">PCIe</text>' if note else ""
+    return path + label
+
+
 def pipeline_svg(phase_devices: str, transfer_note: bool = True) -> str:
     """Two-lane trace of scan -> join -> tail: CPU on the upper lane, GPU on the lower one."""
     devs = [d if d in _LANE_Y else "cpu" for d in phase_devices.split(",")]
@@ -70,6 +80,8 @@ def pipeline_svg(phase_devices: str, transfer_note: bool = True) -> str:
                    f'<line class="lane-guide" x1="{_GUTTER}" x2="{width}" y1="{mid}" y2="{mid}"/>')
     for i, (name, d) in enumerate(zip(_PHASES, devs)):
         x, y = _GUTTER + i * (_SEG_W + _GAP), _LANE_Y[d]
+        if i:
+            out.append(_connector(x - _GAP, _LANE_Y[devs[i - 1]] + _LANE_H / 2, x, y + _LANE_H / 2, transfer_note))
         out.append(f'<g class="seg {d}" style="animation-delay:{i * 120}ms">'
                    f'<rect x="{x}" y="{y}" width="{_SEG_W}" height="{_LANE_H}"/>'
                    f'<text x="{x + 12}" y="{y + _LANE_H / 2 + 4}">{name.upper()}</text></g>')
