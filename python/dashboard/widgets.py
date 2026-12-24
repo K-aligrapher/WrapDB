@@ -44,3 +44,10 @@ def status_html(has_gpu: bool, gpu_name: str) -> str:
         return (f'<div class="wdb-status gpu"><span class="mark"></span><div><b>GPU online</b>'
                 f"<small>{html.escape(gpu_name)}</small></div></div>")
     return '<div class="wdb-status cpu"><span class="mark"></span><div><b>CPU only</b><small>no CUDA device found</small></div></div>'
+
+
+def tables_ledger_html(tables: list) -> str:
+    """Loaded tables as a right-aligned ledger (name ..... row count); tiny tables are left out."""
+    rows = "".join(f"<li><span>{html.escape(str(t['name']))}</span><b>{t['rows']:,}</b></li>"
+                   for t in tables if t["rows"] > 1000)
+    return f'<ul class="wdb-ledger">{rows}</ul>'
