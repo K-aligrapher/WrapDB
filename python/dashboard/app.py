@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
-from widgets import device_chip, hero_html, phase_pipeline, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
+from widgets import device_chip, hero_html, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
