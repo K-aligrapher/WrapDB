@@ -3,13 +3,14 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS
+from theme import (CPU_C, DEV_C, FONT_MONO, GPU_C, HYB_C, INK, INK_2, INK_3, OP_COLORS, PAPER, RULE, RULE_STRONG)
 
 
 def register_template() -> None:
     pio.templates["warpdb"] = go.layout.Template(layout=dict(
-        colorway=[CPU_C, GPU_C, ACCENT, HYB_C, "#FF6B6B", "#2DD4BF"],
-        font=dict(family="Inter, Segoe UI, system-ui, sans-serif", size=13),
+        colorway=[GPU_C, CPU_C, HYB_C, OP_COLORS["join"], OP_COLORS["sort"], OP_COLORS["project"]],
+        font=dict(family=f"{FONT_MONO}, Consolas, monospace", size=12, color=INK),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         xaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
         yaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
         legend=dict(orientation="h", y=1.12, x=0), hoverlabel=dict(font_size=12)))
