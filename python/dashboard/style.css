@@ -451,3 +451,21 @@ textarea {
   height: auto;
   overflow: visible;
 }
+.wdb-pipe .seg.cpu rect {
+  fill: var(--cpu);
+}
+.wdb-pipe .seg.gpu rect {
+  fill: var(--gpu);
+}
+.wdb-pipe .seg text {
+  fill: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+.wdb-pipe .lane-label {
+  fill: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+}
