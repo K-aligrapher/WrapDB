@@ -292,3 +292,13 @@ hr {
   gap: 1.6rem;
   border-bottom: 1px solid var(--rule-strong);
 }
+.stTabs [data-baseweb="tab"] {
+  padding: .5rem 0;
+  background: transparent;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--ink-2);
+}
