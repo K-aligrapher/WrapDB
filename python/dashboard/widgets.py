@@ -20,3 +20,19 @@ def phase_pipeline(phase_devices: str, transfer_note: bool = True) -> str:
         out.append(f'<div class="stage {d}"><small>{n}</small><b>{d.upper()}</b></div>')
     out.append("</div>")
     return "".join(out)
+
+
+def hero_html(gpu_name: str, has_gpu: bool, sf: float) -> str:
+    """Editorial masthead: kicker, wordmark, standfirst, and a small spec sheet on the right."""
+    gpu = html.escape(gpu_name) if has_gpu else "none (CPU only)"
+    return (
+        '<header class="wdb-hero"><div>'
+        '<div class="wdb-kicker">GPU SQL engine &middot; hand-written CUDA kernels</div>'
+        "<h1>WarpDB</h1>"
+        '<p class="wdb-sub">NVRTC pipeline fusion, a calibrated cost model, and per-phase CPU/GPU placement. '
+        "Every query shows where it ran and why.</p></div>"
+        '<dl class="wdb-meta">'
+        f"<dt>Device</dt><dd>{gpu}</dd>"
+        f"<dt>Dataset</dt><dd>TPC-H SF{sf:g}</dd>"
+        "<dt>Placement</dt><dd>cost-based</dd></dl></header>"
+    )
