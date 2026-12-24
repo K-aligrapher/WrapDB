@@ -309,3 +309,10 @@ hr {
   background: var(--gpu);
   height: 3px;
 }
+.stButton > button {
+  border-radius: var(--radius);
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
