@@ -286,3 +286,7 @@ hr {
   overflow-wrap: anywhere;
   line-height: 1.15;
 }
+[data-testid="stMetricDelta"] {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+}
