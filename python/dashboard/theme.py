@@ -20,7 +20,7 @@ FONT_SERIF = "Instrument Serif"  # headings
 FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600"
              "&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap")
 
-# --- device and operator palette (replaced below)
+# --- device and operator palette
 CPU_C = "#6B7076"  # graphite: the CPU is the neutral baseline
 GPU_C = "#2437D9"  # cobalt: the GPU is the subject, so it gets the one saturated colour
 HYB_C = "#E3A400"  # marigold: hybrid plans and the PCIe hand-off
