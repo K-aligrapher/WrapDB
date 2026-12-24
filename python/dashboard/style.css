@@ -196,3 +196,11 @@ hr {
   line-height: 1;
   padding: 0 0 .6rem;
 }
+.wdb-status {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  padding: .6rem 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule);
+}
