@@ -509,3 +509,16 @@ textarea {
   background: var(--paper);
   transform: rotate(-1deg);
 }
+.decision .big {
+  font-family: var(--font-serif);
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+.decision .sub {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
