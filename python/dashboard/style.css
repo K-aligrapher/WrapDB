@@ -387,3 +387,10 @@ textarea {
   text-transform: uppercase;
   letter-spacing: .08em;
 }
+[data-testid="stAlert"] {
+  border-radius: 0;
+  border: 0;
+  border-left: 4px solid var(--ink);
+  background: var(--paper-2);
+  color: var(--ink);
+}
