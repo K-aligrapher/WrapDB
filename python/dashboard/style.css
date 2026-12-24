@@ -469,3 +469,26 @@ textarea {
   font-size: 10px;
   letter-spacing: .12em;
 }
+.wdb-pipe .lane-guide {
+  stroke: var(--rule);
+  stroke-dasharray: 2 4;
+}
+.wdb-pipe .link {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  fill: none;
+}
+.wdb-pipe .link.xfer {
+  stroke: var(--hybrid);
+  stroke-width: 2.5;
+}
+.wdb-pipe .xfer-label {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+}
