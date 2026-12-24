@@ -32,7 +32,7 @@ OP_COLORS = {
     "aggregate": "#2437D9",
     "sort": "#7A5C2E",
     "project": "#A39E91",
-    "upload": "#FF6B6B",
+    "upload": "#E3A400",
 }
 
 
