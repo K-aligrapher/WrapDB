@@ -19,7 +19,6 @@
   --measure: 1240px;
 }
   [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
-  .chip.hybrid {color:#B794F6; border-color:rgba(183,148,246,.5); background:rgba(183,148,246,.1);}
   /* metric cards */
   [data-testid="stMetric"] {background:#111827; border:1px solid rgba(148,163,184,.14); border-radius:14px;
                             padding:.8rem 1rem;}
