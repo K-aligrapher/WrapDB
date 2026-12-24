@@ -11,6 +11,7 @@ INK_3 = "#7C8087"  # tertiary text, axis labels
 RULE = "rgba(21,24,28,.16)"  # hairline rule
 RULE_STRONG = "rgba(21,24,28,.55)"  # emphasised rule
 GOOD = "#2F6B4F"  # positive verdict, muted ink-green
+BAD = "#7A2F57"  # misses and errors; plum, so the page never turns red
 
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
