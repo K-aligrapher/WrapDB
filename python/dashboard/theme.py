@@ -26,8 +26,14 @@ GPU_C = "#2437D9"  # cobalt: the GPU is the subject, so it gets the one saturate
 HYB_C = "#E3A400"  # marigold: hybrid plans and the PCIe hand-off
 ACCENT = HYB_C
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
-OP_COLORS = {"scan": "#4C9AFF", "join": "#FFB020", "aggregate": "#76B900", "sort": "#B794F6", "project": "#8B93A7",
-             "upload": "#FF6B6B"}
+OP_COLORS = {
+    "scan": "#4C9AFF",
+    "join": "#FFB020",
+    "aggregate": "#76B900",
+    "sort": "#B794F6",
+    "project": "#8B93A7",
+    "upload": "#FF6B6B",
+}
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
