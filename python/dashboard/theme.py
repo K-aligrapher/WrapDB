@@ -17,6 +17,8 @@ BAD = "#7A2F57"  # misses and errors; plum, so the page never turns red
 FONT_SANS = "IBM Plex Sans"
 FONT_MONO = "IBM Plex Mono"  # numerals, labels, code: figures line up in columns
 FONT_SERIF = "Instrument Serif"  # headings
+FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600"
+             "&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap")
 
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
