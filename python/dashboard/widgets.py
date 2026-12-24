@@ -36,3 +36,11 @@ def hero_html(gpu_name: str, has_gpu: bool, sf: float) -> str:
         f"<dt>Dataset</dt><dd>TPC-H SF{sf:g}</dd>"
         "<dt>Placement</dt><dd>cost-based</dd></dl></header>"
     )
+
+
+def status_html(has_gpu: bool, gpu_name: str) -> str:
+    """Sidebar device status: a square marker and two lines of mono type, instead of a green alert box."""
+    if has_gpu:
+        return (f'<div class="wdb-status gpu"><span class="mark"></span><div><b>GPU online</b>'
+                f"<small>{html.escape(gpu_name)}</small></div></div>")
+    return '<div class="wdb-status cpu"><span class="mark"></span><div><b>CPU only</b><small>no CUDA device found</small></div></div>'
