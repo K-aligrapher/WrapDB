@@ -190,3 +190,6 @@ hr {
 .chip.cpu::before {
   background: var(--cpu);
 }
+.chip.hybrid::before {
+  background: var(--hybrid);
+}
