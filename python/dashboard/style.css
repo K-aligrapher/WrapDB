@@ -397,3 +397,6 @@ textarea {
 [data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
   border-left-color: var(--gpu);
 }
+[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {
+  border-left-color: var(--good);
+}
