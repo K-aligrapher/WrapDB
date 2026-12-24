@@ -19,7 +19,6 @@
   --measure: 1240px;
 }
   [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
-  /* hero */
   .wdb-hero {display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.1rem 1.4rem;
              border:1px solid rgba(148,163,184,.16); border-radius:16px; margin-bottom:1.1rem;
              background: radial-gradient(1200px 220px at 0% 0%, rgba(118,185,0,.16), transparent 60%),
