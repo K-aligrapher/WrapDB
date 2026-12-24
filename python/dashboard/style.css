@@ -162,3 +162,8 @@ hr {
   font-family: var(--font-mono);
   font-size: .72rem;
 }
+.wdb-meta dt {
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
