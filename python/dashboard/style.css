@@ -302,3 +302,6 @@ hr {
   letter-spacing: .1em;
   color: var(--ink-2);
 }
+.stTabs [data-baseweb="tab"]:hover {
+  color: var(--ink);
+}
