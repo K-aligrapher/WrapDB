@@ -178,3 +178,9 @@ hr {
   background: transparent;
   margin-left: .4rem;
 }
+.chip::before {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  background: var(--ink-3);
+}
