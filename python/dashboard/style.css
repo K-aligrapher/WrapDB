@@ -438,3 +438,8 @@ textarea {
     font-size: 3rem !important;
   }
 }
+@media (max-width: 640px) {
+  [data-testid="stMetricValue"] {
+    font-size: 1.4rem;
+  }
+}
