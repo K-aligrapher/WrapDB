@@ -119,3 +119,8 @@ a {
 hr {
   border-color: var(--rule-strong);
 }
+[data-testid="stCaptionContainer"] {
+  font-family: var(--font-mono);
+  font-size: .74rem;
+  color: var(--ink-2);
+}
