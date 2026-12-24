@@ -394,3 +394,6 @@ textarea {
   background: var(--paper-2);
   color: var(--ink);
 }
+[data-testid="stAlert"]:has([data-testid="stAlertContentInfo"]) {
+  border-left-color: var(--gpu);
+}
