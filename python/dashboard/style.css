@@ -367,3 +367,8 @@ textarea {
   border-radius: var(--radius) !important;
   font-family: var(--font-mono);
 }
+[data-baseweb="popover"] ul {
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
