@@ -334,3 +334,8 @@ hr {
   color: var(--paper);
   border-color: var(--ink);
 }
+.stButton > button[kind="primary"]:hover {
+  background: var(--gpu);
+  border-color: var(--gpu);
+  color: #fff;
+}
