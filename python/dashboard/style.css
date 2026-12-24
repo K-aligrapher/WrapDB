@@ -249,3 +249,7 @@ hr {
   margin: 0 .4rem;
   border-bottom: 1px dotted var(--ink-3);
 }
+.wdb-ledger li b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
