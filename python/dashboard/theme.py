@@ -7,6 +7,7 @@ PAPER_2 = "#E8E4D8"  # sidebar and raised surfaces
 PAPER_3 = "#DDD8C9"  # hover and pressed surfaces
 INK = "#15181C"  # primary text
 INK_2 = "#4A4F57"  # secondary text
+INK_3 = "#7C8087"  # tertiary text, axis labels
 
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
