@@ -23,7 +23,7 @@ FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;50
 # --- device and operator palette (replaced below)
 CPU_C = "#6B7076"  # graphite: the CPU is the neutral baseline
 GPU_C = "#2437D9"  # cobalt: the GPU is the subject, so it gets the one saturated colour
-HYB_C = "#B794F6"
+HYB_C = "#E3A400"  # marigold: hybrid plans and the PCIe hand-off
 ACCENT = "#FFB020"
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
 OP_COLORS = {"scan": "#4C9AFF", "join": "#FFB020", "aggregate": "#76B900", "sort": "#B794F6", "project": "#8B93A7",
