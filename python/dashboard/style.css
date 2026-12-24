@@ -260,3 +260,10 @@ hr {
   letter-spacing: .1em;
   color: var(--ink-2);
 }
+[data-testid="stMetric"] {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+  border-radius: 0;
+  padding: .6rem 0 .4rem;
+}
