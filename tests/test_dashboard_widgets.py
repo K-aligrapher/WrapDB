@@ -44,3 +44,24 @@ def test_device_change_draws_one_pcie_elbow_per_switch():
 def test_transfer_note_can_be_turned_off():
     out = widgets.pipeline_svg("cpu,gpu,gpu", transfer_note=False)
     assert "PCIe" not in out and "xfer" in out
+
+
+def test_hero_escapes_the_gpu_name_and_shows_the_dataset():
+    out = widgets.hero_html("<b>RTX</b>", True, 1.0)
+    assert "<b>RTX</b>" not in out and "&lt;b&gt;RTX" in out and "TPC-H SF1" in out
+    assert "none (CPU only)" in widgets.hero_html("x", False, 0.01)
+
+
+def test_status_line_reflects_the_device():
+    assert "wdb-status gpu" in widgets.status_html(True, "RTX 4060")
+    assert "wdb-status cpu" in widgets.status_html(False, "")
+
+
+def test_tables_ledger_hides_tiny_tables_and_groups_digits():
+    out = widgets.tables_ledger_html([{"name": "lineitem", "rows": 6001215}, {"name": "region", "rows": 5}])
+    assert "6,001,215" in out and "region" not in out
+
+
+def test_decision_stamp_carries_the_choice_class_and_label():
+    out = widgets.decision_html("hybrid", "best mixed plan")
+    assert 'class="decision hybrid"' in out and "OPTIMIZER DECISION" in out and ">HYBRID<" in out
