@@ -267,3 +267,10 @@ hr {
   border-radius: 0;
   padding: .6rem 0 .4rem;
 }
+[data-testid="stMetricLabel"] p {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--ink-2);
+}
