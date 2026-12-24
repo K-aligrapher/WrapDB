@@ -350,3 +350,10 @@ textarea {
   border-radius: var(--radius);
   border-color: var(--rule-strong);
 }
+[data-testid="stWidgetLabel"] p {
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--ink-2);
+}
