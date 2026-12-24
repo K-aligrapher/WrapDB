@@ -24,7 +24,7 @@ from widgets import device_chip, hero_html, phase_pipeline  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
-st.set_page_config(page_title="WarpDB", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="WarpDB", page_icon="◩", layout="wide")
 
 
 register_template()
