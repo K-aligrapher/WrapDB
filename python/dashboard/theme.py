@@ -22,7 +22,7 @@ FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;50
 
 # --- device and operator palette (replaced below)
 CPU_C = "#4C9AFF"
-GPU_C = "#76B900"
+GPU_C = "#2437D9"  # cobalt: the GPU is the subject, so it gets the one saturated colour
 HYB_C = "#B794F6"
 ACCENT = "#FFB020"
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
