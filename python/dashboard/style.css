@@ -403,3 +403,6 @@ textarea {
 [data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {
   border-left-color: var(--hybrid);
 }
+[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
+  border-left-color: var(--bad);
+}
