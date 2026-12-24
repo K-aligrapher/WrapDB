@@ -214,3 +214,10 @@ hr {
 .wdb-status.gpu .mark {
   background: var(--gpu);
 }
+.wdb-status b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
