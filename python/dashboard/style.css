@@ -19,10 +19,6 @@
   --measure: 1240px;
 }
   [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
-  .wdb-hero {display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.1rem 1.4rem;
-             border:1px solid rgba(148,163,184,.16); border-radius:16px; margin-bottom:1.1rem;
-             background: radial-gradient(1200px 220px at 0% 0%, rgba(118,185,0,.16), transparent 60%),
-                         radial-gradient(900px 220px at 100% 0%, rgba(76,154,255,.16), transparent 60%), #0F1623;}
   .wdb-hero h1 {margin:0; font-size:2rem; letter-spacing:-.02em; padding:0;}
   .wdb-hero h1 span {background:linear-gradient(90deg,#76B900,#4C9AFF 60%,#B794F6); -webkit-background-clip:text;
                      background-clip:text; color:transparent;}
