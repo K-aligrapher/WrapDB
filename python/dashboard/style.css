@@ -290,3 +290,6 @@ hr {
   font-family: var(--font-mono);
   font-size: .75rem;
 }
+[data-testid="stSidebar"] [data-testid="stMetricValue"] {
+  font-size: 1.6rem;
+}
