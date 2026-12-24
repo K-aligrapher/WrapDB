@@ -38,4 +38,4 @@ def css_text() -> str:
 
 
 def inject_css(st) -> None:
-    st.markdown(f"<style>{css_text()}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>@import url('{FONTS_URL}');\n{css_text()}</style>", unsafe_allow_html=True)
