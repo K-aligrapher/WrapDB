@@ -73,3 +73,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 .stApp {
   background: var(--paper);
 }
+::selection {
+  background: var(--hybrid);
+  color: var(--ink);
+}
