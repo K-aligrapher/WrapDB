@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
-from widgets import device_chip, hero_html, phase_pipeline  # noqa: E402
+from widgets import device_chip, hero_html, phase_pipeline, status_html, tables_ledger_html  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -73,12 +73,9 @@ st.sidebar.title("⚡ WarpDB")
 sfs = warpdb.tpch.available_scale_factors() or [0.01]
 sf = st.sidebar.selectbox("TPC-H scale factor", sfs, index=0, help="CSV data under data/ (generated on demand with DuckDB)")
 db = get_db(sf)
-if db.has_gpu:
-    st.sidebar.success(f"GPU: {db.gpu_name}")
-else:
-    st.sidebar.warning("No CUDA device: CPU only")
+st.sidebar.markdown(status_html(db.has_gpu, db.gpu_name), unsafe_allow_html=True)
 tabs_info = db.tables()
-st.sidebar.caption(" · ".join(f"{t['name']} {t['rows']:,}" for t in tabs_info if t["rows"] > 1000))
+st.sidebar.markdown(tables_ledger_html(tabs_info), unsafe_allow_html=True)
 
 default_dev = "auto" if db.has_gpu else "cpu"
 if db.has_gpu and not db.calibrated:
