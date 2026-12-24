@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
 from widgets import decision_html, device_chip, hero_html, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
-from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
+from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, INK, INK_3, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
 st.set_page_config(page_title="WarpDB", page_icon="◩", layout="wide")
@@ -163,11 +163,11 @@ with tab_opt:
         stg = pd.DataFrame(est["stages"])
         stg["name"] = (stg["op"] + " " + stg["label"]).str.strip()
         fig = go.Figure()
-        fig.add_bar(name="CPU", x=stg["name"], y=stg["cpu_ms"], marker_color=CPU_C)
-        fig.add_bar(name="GPU", x=stg["name"], y=stg["gpu_ms"], marker_color=GPU_C)
+        fig.add_bar(name="CPU", x=stg["name"], y=stg["cpu_ms"], marker_color=CPU_C, marker_line_width=0)
+        fig.add_bar(name="GPU", x=stg["name"], y=stg["gpu_ms"], marker_color=GPU_C, marker_line_width=0)
         if est["upload_ms"] > 0:
             fig.add_bar(name="GPU upload (PCIe)", x=["upload"], y=[est["upload_ms"]], marker_color=OP_COLORS["upload"])
-        fig.update_layout(barmode="group", height=340, yaxis_title="estimated ms", margin=dict(t=20, b=20))
+        fig.update_layout(barmode="group", height=340, bargap=0.3, bargroupgap=0.06, yaxis_title="estimated ms", margin=dict(t=20, b=20))
         cL.plotly_chart(fig, use_container_width=True)
         with cR:
             choice = est["choice"].upper()
@@ -243,7 +243,7 @@ with tab_opt:
                             marker=dict(color=col, size=9), text=d["sql"].str.slice(0, 60))
         lo = max(0.01, min(dec["est_chosen_ms"].min(), dec["actual_ms"].min()) * 0.7)
         hi = max(dec["est_chosen_ms"].max(), dec["actual_ms"].max()) * 1.4
-        fig.add_scatter(x=[lo, hi], y=[lo, hi], mode="lines", line=dict(dash="dash", color="gray"), name="perfect")
+        fig.add_scatter(x=[lo, hi], y=[lo, hi], mode="lines", line=dict(dash="dot", color=INK_3, width=1), name="perfect")
         fig.update_layout(xaxis_type="log", yaxis_type="log", xaxis_title="predicted ms (chosen device)",
                           yaxis_title="actual ms", height=360, margin=dict(t=20))
         st.plotly_chart(fig, use_container_width=True)
