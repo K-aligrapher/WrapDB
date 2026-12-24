@@ -31,8 +31,9 @@ def timeline_fig(stages: pd.DataFrame) -> go.Figure:
         fig.add_trace(go.Bar(
             y=[f"{name} ({s.device})"], x=[max(s.ms, 0.001)], base=[t], orientation="h",
             marker_color=OP_COLORS["upload"] if s.op == "upload" else DEV_C.get(s.device, "#888"),
-            text=f"{s.ms:.2f} ms", textposition="inside", insidetextanchor="start", name=s.op, showlegend=False,
-            textfont=dict(color=PAPER, size=11), marker_line_width=0,
+            text=f"{s.ms:.2f} ms", textposition="auto", insidetextanchor="start", name=s.op, showlegend=False,
+            textfont=dict(color=PAPER, size=11), outsidetextfont=dict(color=INK, size=11), textangle=0,
+            cliponaxis=False, marker_line_width=0,
             hovertemplate=f"{name}<br>{s.ms:.3f} ms<br>rows {s.rows_in:,.0f} → {s.rows_out:,.0f}<extra></extra>"))
         t += max(s.ms, 0.001)
     fig.update_layout(height=60 + 38 * len(st_), margin=dict(l=0, r=10, t=10, b=30), xaxis_title="ms (cumulative)",
