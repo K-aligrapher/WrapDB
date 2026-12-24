@@ -51,3 +51,27 @@ def tables_ledger_html(tables: list) -> str:
     rows = "".join(f"<li><span>{html.escape(str(t['name']))}</span><b>{t['rows']:,}</b></li>"
                    for t in tables if t["rows"] > 1000)
     return f'<ul class="wdb-ledger">{rows}</ul>'
+
+
+_PHASES = ("Scan", "Join", "Tail")
+_LANE_Y = {"cpu": 14, "gpu": 76}
+_GUTTER, _SEG_W, _GAP, _LANE_H = 52, 190, 34, 34
+
+
+def pipeline_svg(phase_devices: str, transfer_note: bool = True) -> str:
+    """Two-lane trace of scan -> join -> tail: CPU on the upper lane, GPU on the lower one."""
+    devs = [d if d in _LANE_Y else "cpu" for d in phase_devices.split(",")]
+    width = _GUTTER + len(devs) * _SEG_W + (len(devs) - 1) * _GAP + 8
+    out = [f'<div class="wdb-pipe"><svg viewBox="0 0 {width} 124" role="img" '
+           f'aria-label="Execution phases: {html.escape(", ".join(f"{n} on {d.upper()}" for n, d in zip(_PHASES, devs)))}">']
+    for lane, y in _LANE_Y.items():
+        mid = y + _LANE_H / 2
+        out.append(f'<text class="lane-label" x="0" y="{mid + 4}">{lane.upper()}</text>'
+                   f'<line class="lane-guide" x1="{_GUTTER}" x2="{width}" y1="{mid}" y2="{mid}"/>')
+    for i, (name, d) in enumerate(zip(_PHASES, devs)):
+        x, y = _GUTTER + i * (_SEG_W + _GAP), _LANE_Y[d]
+        out.append(f'<g class="seg {d}" style="animation-delay:{i * 120}ms">'
+                   f'<rect x="{x}" y="{y}" width="{_SEG_W}" height="{_LANE_H}"/>'
+                   f'<text x="{x + 12}" y="{y + _LANE_H / 2 + 4}">{name.upper()}</text></g>')
+    out.append("</svg></div>")
+    return "".join(out)
