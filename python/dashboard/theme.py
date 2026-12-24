@@ -21,8 +21,10 @@ FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;50
              "&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap")
 
 # --- device and operator palette (replaced below)
-CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
+CPU_C = "#4C9AFF"
+GPU_C = "#76B900"
 HYB_C = "#B794F6"
+ACCENT = "#FFB020"
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
 OP_COLORS = {"scan": "#4C9AFF", "join": "#FFB020", "aggregate": "#76B900", "sort": "#B794F6", "project": "#8B93A7",
              "upload": "#FF6B6B"}
