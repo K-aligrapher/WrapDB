@@ -12,6 +12,7 @@ import time
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import plotly.io as pio
 import streamlit as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,10 +22,92 @@ from warpdb import queries  # noqa: E402
 
 st.set_page_config(page_title="WarpDB", page_icon="⚡", layout="wide")
 
-CPU_C, GPU_C, ACCENT = "#4C78A8", "#59A14F", "#F28E2B"
-HYB_C = "#B07AA1"
-OP_COLORS = {"scan": "#4C78A8", "join": "#F28E2B", "aggregate": "#59A14F", "sort": "#B07AA1", "project": "#9C755F",
-             "upload": "#E15759"}
+CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
+HYB_C = "#B794F6"
+DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
+OP_COLORS = {"scan": "#4C9AFF", "join": "#FFB020", "aggregate": "#76B900", "sort": "#B794F6", "project": "#8B93A7",
+             "upload": "#FF6B6B"}
+
+pio.templates["warpdb"] = go.layout.Template(layout=dict(
+    colorway=[CPU_C, GPU_C, ACCENT, HYB_C, "#FF6B6B", "#2DD4BF"],
+    font=dict(family="Inter, Segoe UI, system-ui, sans-serif", size=13),
+    xaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
+    yaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
+    legend=dict(orientation="h", y=1.12, x=0), hoverlabel=dict(font_size=12)))
+pio.templates.default = "warpdb"
+
+st.markdown("""
+<style>
+  .block-container {padding-top: 1.6rem; max-width: 1280px;}
+  [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
+  /* hero */
+  .wdb-hero {display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.1rem 1.4rem;
+             border:1px solid rgba(148,163,184,.16); border-radius:16px; margin-bottom:1.1rem;
+             background: radial-gradient(1200px 220px at 0% 0%, rgba(118,185,0,.16), transparent 60%),
+                         radial-gradient(900px 220px at 100% 0%, rgba(76,154,255,.16), transparent 60%), #0F1623;}
+  .wdb-hero h1 {margin:0; font-size:2rem; letter-spacing:-.02em; padding:0;}
+  .wdb-hero h1 span {background:linear-gradient(90deg,#76B900,#4C9AFF 60%,#B794F6); -webkit-background-clip:text;
+                     background-clip:text; color:transparent;}
+  .wdb-hero p {margin:.25rem 0 0; color:#9AA6B8; font-size:.92rem;}
+  .chip {display:inline-block; padding:.18rem .65rem; border-radius:999px; font-size:.78rem; font-weight:600;
+         border:1px solid rgba(148,163,184,.25); color:#C9D3E3; background:rgba(148,163,184,.08); margin-left:.4rem;}
+  .chip.gpu {color:#76B900; border-color:rgba(118,185,0,.5); background:rgba(118,185,0,.1);}
+  .chip.cpu {color:#4C9AFF; border-color:rgba(76,154,255,.5); background:rgba(76,154,255,.1);}
+  .chip.hybrid {color:#B794F6; border-color:rgba(183,148,246,.5); background:rgba(183,148,246,.1);}
+  /* metric cards */
+  [data-testid="stMetric"] {background:#111827; border:1px solid rgba(148,163,184,.14); border-radius:14px;
+                            padding:.8rem 1rem;}
+  [data-testid="stMetricLabel"] p {color:#9AA6B8; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;}
+  [data-testid="stMetricValue"] {font-size:1.55rem; font-weight:700;}
+  /* tabs */
+  .stTabs [data-baseweb="tab-list"] {gap:.3rem; border-bottom:1px solid rgba(148,163,184,.14);}
+  .stTabs [data-baseweb="tab"] {padding:.55rem 1.1rem; border-radius:10px 10px 0 0; font-weight:600;}
+  .stTabs [aria-selected="true"] {background:rgba(118,185,0,.1); color:#76B900;}
+  /* buttons / inputs */
+  .stButton > button {border-radius:10px; font-weight:600; border:1px solid rgba(148,163,184,.25);}
+  .stButton > button[kind="primary"] {background:linear-gradient(90deg,#76B900,#5E9400); border:none; color:#0A0E15;}
+  .stButton > button:hover {border-color:#76B900;}
+  textarea {font-family: "JetBrains Mono", Consolas, monospace !important; font-size:.9rem !important;}
+  [data-testid="stDataFrame"], .stPlotlyChart {border:1px solid rgba(148,163,184,.12); border-radius:12px;
+                                              overflow:hidden;}
+  [data-testid="stExpander"] {border:1px solid rgba(148,163,184,.14); border-radius:12px; background:#0F1623;}
+  /* phase pipeline */
+  .pipe {display:flex; align-items:stretch; gap:.35rem; margin:.4rem 0 1rem;}
+  .stage {flex:1; padding:.7rem .9rem; border-radius:12px; border:1px solid rgba(148,163,184,.2); background:#111827;}
+  .stage small {display:block; color:#9AA6B8; text-transform:uppercase; letter-spacing:.07em; font-size:.68rem;}
+  .stage b {font-size:1.15rem;}
+  .stage.cpu {border-color:rgba(76,154,255,.55); box-shadow:inset 0 -3px 0 #4C9AFF;}
+  .stage.gpu {border-color:rgba(118,185,0,.55); box-shadow:inset 0 -3px 0 #76B900;}
+  .stage.cpu b {color:#4C9AFF;} .stage.gpu b {color:#76B900;}
+  .arrow {align-self:center; color:#6B7790; font-size:1.2rem;}
+  .arrow.xfer {color:#FFB020; font-size:.7rem; text-align:center; line-height:1.1;}
+  .decision {padding:1rem 1.2rem; border-radius:14px; border:1px solid rgba(148,163,184,.18); background:#111827;
+             margin-bottom:.7rem;}
+  .decision .big {font-size:1.9rem; font-weight:800; letter-spacing:-.02em;}
+  .decision.cpu .big {color:#4C9AFF;} .decision.gpu .big {color:#76B900;} .decision.hybrid .big {color:#B794F6;}
+  .decision .sub {color:#9AA6B8; font-size:.85rem;}
+</style>
+""", unsafe_allow_html=True)
+
+
+def device_chip(dev: str) -> str:
+    return f'<span class="chip {dev}">{dev.upper()}</span>'
+
+
+def phase_pipeline(phase_devices: str, transfer_note: bool = True) -> str:
+    """HTML strip: scan -> join -> tail, each coloured by the device it ran on, with a hand-off marker where it changes."""
+    names = ("Scan", "Join", "Tail")
+    devs = phase_devices.split(",")
+    out = ['<div class="pipe">']
+    for i, (n, d) in enumerate(zip(names, devs)):
+        if i:
+            if devs[i - 1] != d and transfer_note:
+                out.append('<div class="arrow xfer">PCIe<br>row ids ➜</div>')
+            else:
+                out.append('<div class="arrow">➜</div>')
+        out.append(f'<div class="stage {d}"><small>{n}</small><b>{d.upper()}</b></div>')
+    out.append("</div>")
+    return "".join(out)
 
 
 # --------------------------------------------------------------------------------------------- session & data
@@ -69,7 +152,8 @@ def timeline_fig(stages: pd.DataFrame) -> go.Figure:
         name = f"{s.op} {s.label}".strip()
         fig.add_trace(go.Bar(
             y=[f"{name} ({s.device})"], x=[max(s.ms, 0.001)], base=[t], orientation="h",
-            marker_color=OP_COLORS.get(s.op, "#888"), name=s.op, showlegend=False,
+            marker_color=OP_COLORS["upload"] if s.op == "upload" else DEV_C.get(s.device, "#888"),
+            text=f"{s.ms:.2f} ms", textposition="inside", insidetextanchor="start", name=s.op, showlegend=False,
             hovertemplate=f"{name}<br>{s.ms:.3f} ms<br>rows {s.rows_in:,.0f} → {s.rows_out:,.0f}<extra></extra>"))
         t += max(s.ms, 0.001)
     fig.update_layout(height=60 + 38 * len(st_), margin=dict(l=0, r=10, t=10, b=30), xaxis_title="ms (cumulative)",
@@ -108,8 +192,16 @@ elif db.has_gpu and st.sidebar.button("Re-calibrate"):
 hist = st.session_state.get("history", [])
 st.sidebar.metric("Queries this session", len(hist))
 
-st.title("WarpDB")
-st.caption("From-scratch GPU SQL engine · hand-written kernels · NVRTC pipeline fusion · cost-based CPU/GPU placement")
+st.markdown(f"""
+<div class="wdb-hero">
+  <div>
+    <h1>⚡ <span>WarpDB</span></h1>
+    <p>From-scratch GPU SQL engine · hand-written kernels · NVRTC pipeline fusion · cost-based hybrid CPU/GPU placement</p>
+  </div>
+  <div>{device_chip("gpu") if db.has_gpu else device_chip("cpu")}<span class="chip">{db.gpu_name if db.has_gpu else "CPU only"}</span>
+       <span class="chip">TPC-H SF{sf:g}</span></div>
+</div>
+""", unsafe_allow_html=True)
 tab_q, tab_opt, tab_gpu, tab_bench = st.tabs(["Query", "Optimizer", "GPU & JIT", "Benchmarks"])
 
 # --------------------------------------------------------------------------------------------- Query tab
@@ -145,6 +237,10 @@ with tab_q:
         m3.metric("Rows", f"{res.nrows:,}")
         fused = any("jit-fused" in t for t in res.trace)
         m4.metric("JIT-fused kernels", "yes" if fused else "no")
+        if res.device in ("cpu", "gpu"):
+            st.markdown(phase_pipeline(",".join([res.device] * 3)), unsafe_allow_html=True)
+        elif res.device == "hybrid" and res.phase_devices:
+            st.markdown(phase_pipeline(res.phase_devices), unsafe_allow_html=True)
         if res.is_explain:
             st.code("\n".join(res.plan_lines), language="text")
         else:
@@ -184,7 +280,12 @@ with tab_opt:
         cL.plotly_chart(fig, use_container_width=True)
         with cR:
             choice = est["choice"].upper()
-            st.metric("Decision", choice)
+            sub = (f"best mixed plan: {est['hybrid_phases'].replace(',', ' / ')}" if est["choice"] == "hybrid"
+                   else "cheapest estimated device for the whole query")
+            st.markdown(f'<div class="decision {est["choice"]}"><div class="sub">OPTIMIZER DECISION</div>'
+                        f'<div class="big">{choice}</div><div class="sub">{sub}</div></div>', unsafe_allow_html=True)
+            if est["choice"] == "hybrid":
+                st.markdown(phase_pipeline(est["hybrid_phases"]), unsafe_allow_html=True)
             st.metric("Estimated CPU", f"{est['cpu_ms']:.2f} ms")
             st.metric("Estimated GPU", f"{est['gpu_ms']:.2f} ms", help="includes PCIe upload of cold columns")
             if est.get("has_hybrid"):

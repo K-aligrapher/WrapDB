@@ -61,7 +61,7 @@ def test_gpu_query_and_optimizer_tab(app):
     assert not app.exception, [e.value for e in app.exception]
     assert [m.value for m in app.metric if m.label == "Ran on"][0] == "GPU"
     # the optimizer tab estimated the same query
-    assert "Decision" in [m.label for m in app.metric]
+    assert any("OPTIMIZER DECISION" in m.value for m in app.markdown)
     assert "Estimated CPU" in [m.label for m in app.metric]
 
 
