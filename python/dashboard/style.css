@@ -288,3 +288,7 @@ hr {
 [data-testid="stSidebar"] [data-testid="stMetricValue"] {
   font-size: 1.6rem;
 }
+.stTabs [data-baseweb="tab-list"] {
+  gap: 1.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+}
