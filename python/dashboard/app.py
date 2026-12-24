@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
-from widgets import device_chip, hero_html, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
+from widgets import decision_html, device_chip, hero_html, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -173,8 +173,7 @@ with tab_opt:
             choice = est["choice"].upper()
             sub = (f"best mixed plan: {est['hybrid_phases'].replace(',', ' / ')}" if est["choice"] == "hybrid"
                    else "cheapest estimated device for the whole query")
-            st.markdown(f'<div class="decision {est["choice"]}"><div class="sub">OPTIMIZER DECISION</div>'
-                        f'<div class="big">{choice}</div><div class="sub">{sub}</div></div>', unsafe_allow_html=True)
+            st.markdown(decision_html(est["choice"], sub), unsafe_allow_html=True)
             if est["choice"] == "hybrid":
                 st.markdown(pipeline_svg(est["hybrid_phases"]), unsafe_allow_html=True)
             st.metric("Estimated CPU", f"{est['cpu_ms']:.2f} ms")
