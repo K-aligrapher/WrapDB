@@ -430,3 +430,11 @@ textarea {
   outline: 2px solid var(--gpu) !important;
   outline-offset: 2px;
 }
+@media (max-width: 900px) {
+  .wdb-hero {
+    grid-template-columns: 1fr;
+  }
+  .wdb-hero h1 {
+    font-size: 3rem !important;
+  }
+}
