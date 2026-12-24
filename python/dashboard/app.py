@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
-from widgets import device_chip, phase_pipeline  # noqa: E402
+from widgets import device_chip, hero_html, phase_pipeline  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -95,16 +95,7 @@ elif db.has_gpu and st.sidebar.button("Re-calibrate"):
 hist = st.session_state.get("history", [])
 st.sidebar.metric("Queries this session", len(hist))
 
-st.markdown(f"""
-<div class="wdb-hero">
-  <div>
-    <h1>⚡ <span>WarpDB</span></h1>
-    <p>From-scratch GPU SQL engine · hand-written kernels · NVRTC pipeline fusion · cost-based hybrid CPU/GPU placement</p>
-  </div>
-  <div>{device_chip("gpu") if db.has_gpu else device_chip("cpu")}<span class="chip">{db.gpu_name if db.has_gpu else "CPU only"}</span>
-       <span class="chip">TPC-H SF{sf:g}</span></div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown(hero_html(db.gpu_name, db.has_gpu, sf), unsafe_allow_html=True)
 tab_q, tab_opt, tab_gpu, tab_bench = st.tabs(["Query", "Optimizer", "GPU & JIT", "Benchmarks"])
 
 # --------------------------------------------------------------------------------------------- Query tab
