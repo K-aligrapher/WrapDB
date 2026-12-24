@@ -188,3 +188,7 @@ hr {
 .chip.hybrid::before {
   background: var(--hybrid);
 }
+[data-testid="stSidebar"] {
+  background: var(--paper-2);
+  border-right: 1px solid var(--rule-strong);
+}
