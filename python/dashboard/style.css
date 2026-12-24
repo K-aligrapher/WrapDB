@@ -184,3 +184,6 @@ hr {
   height: .5rem;
   background: var(--ink-3);
 }
+.chip.gpu::before {
+  background: var(--gpu);
+}
