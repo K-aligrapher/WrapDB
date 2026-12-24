@@ -1,4 +1,5 @@
 """HTML builders for the dashboard. Pure functions (no Streamlit) so they can be unit-tested."""
+import html
 
 
 def device_chip(dev: str) -> str:
