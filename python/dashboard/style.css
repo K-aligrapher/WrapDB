@@ -253,3 +253,10 @@ hr {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+[data-testid="stSidebar"] label p {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--ink-2);
+}
