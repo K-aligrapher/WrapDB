@@ -443,3 +443,11 @@ textarea {
     font-size: 1.4rem;
   }
 }
+.wdb-pipe {
+  margin: .6rem 0 1.2rem;
+}
+.wdb-pipe svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
