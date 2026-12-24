@@ -95,3 +95,6 @@ h3 {
   padding-top: .6rem;
   margin-top: 1.8rem;
 }
+[data-testid="stMarkdownContainer"] p {
+  line-height: 1.55;
+}
