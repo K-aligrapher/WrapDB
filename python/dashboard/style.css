@@ -70,3 +70,6 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   font-family: var(--font-sans);
   color: var(--ink);
 }
+.stApp {
+  background: var(--paper);
+}
