@@ -13,6 +13,7 @@
   --good: #2F6B4F;
   --bad: #7A2F57;
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", Consolas, monospace;
   /* tokens */
 }
   .block-container {padding-top: 1.6rem; max-width: 1280px;}
