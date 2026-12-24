@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
+from charts import register_template  # noqa: E402
 from widgets import device_chip, phase_pipeline  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
@@ -26,13 +27,7 @@ from warpdb import queries  # noqa: E402
 st.set_page_config(page_title="WarpDB", page_icon="⚡", layout="wide")
 
 
-pio.templates["warpdb"] = go.layout.Template(layout=dict(
-    colorway=[CPU_C, GPU_C, ACCENT, HYB_C, "#FF6B6B", "#2DD4BF"],
-    font=dict(family="Inter, Segoe UI, system-ui, sans-serif", size=13),
-    xaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
-    yaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
-    legend=dict(orientation="h", y=1.12, x=0), hoverlabel=dict(font_size=12)))
-pio.templates.default = "warpdb"
+register_template()
 
 inject_css(st)
 
