@@ -211,3 +211,6 @@ hr {
   margin-top: .25rem;
   background: var(--ink-3);
 }
+.wdb-status.gpu .mark {
+  background: var(--gpu);
+}
