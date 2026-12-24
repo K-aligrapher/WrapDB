@@ -19,8 +19,6 @@
   --measure: 1240px;
 }
   [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
-  .chip {display:inline-block; padding:.18rem .65rem; border-radius:999px; font-size:.78rem; font-weight:600;
-         border:1px solid rgba(148,163,184,.25); color:#C9D3E3; background:rgba(148,163,184,.08); margin-left:.4rem;}
   .chip.gpu {color:#76B900; border-color:rgba(118,185,0,.5); background:rgba(118,185,0,.1);}
   .chip.cpu {color:#4C9AFF; border-color:rgba(76,154,255,.5); background:rgba(76,154,255,.1);}
   .chip.hybrid {color:#B794F6; border-color:rgba(183,148,246,.5); background:rgba(183,148,246,.1);}
