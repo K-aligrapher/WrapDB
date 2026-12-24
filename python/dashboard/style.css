@@ -18,7 +18,6 @@
   --radius: 2px;
   --measure: 1240px;
 }
-  .stTabs [data-baseweb="tab-list"] {gap:.3rem; border-bottom:1px solid rgba(148,163,184,.14);}
   .stTabs [data-baseweb="tab"] {padding:.55rem 1.1rem; border-radius:10px 10px 0 0; font-weight:600;}
   .stTabs [aria-selected="true"] {background:rgba(118,185,0,.1); color:#76B900;}
   /* buttons / inputs */
