@@ -89,3 +89,9 @@ h1, h2, h3, h4 {
   color: var(--ink);
   letter-spacing: -.01em;
 }
+h3 {
+  font-size: 1.75rem !important;
+  border-top: 1px solid var(--rule-strong);
+  padding-top: .6rem;
+  margin-top: 1.8rem;
+}
