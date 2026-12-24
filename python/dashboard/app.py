@@ -176,7 +176,7 @@ with tab_opt:
             st.markdown(f'<div class="decision {est["choice"]}"><div class="sub">OPTIMIZER DECISION</div>'
                         f'<div class="big">{choice}</div><div class="sub">{sub}</div></div>', unsafe_allow_html=True)
             if est["choice"] == "hybrid":
-                st.markdown(phase_pipeline(est["hybrid_phases"]), unsafe_allow_html=True)
+                st.markdown(pipeline_svg(est["hybrid_phases"]), unsafe_allow_html=True)
             st.metric("Estimated CPU", f"{est['cpu_ms']:.2f} ms")
             st.metric("Estimated GPU", f"{est['gpu_ms']:.2f} ms", help="includes PCIe upload of cold columns")
             if est.get("has_hybrid"):
