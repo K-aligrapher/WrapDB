@@ -19,8 +19,6 @@
   --measure: 1240px;
 }
   [data-testid="stSidebar"] {border-right: 1px solid rgba(148,163,184,.14);}
-  .wdb-hero h1 span {background:linear-gradient(90deg,#76B900,#4C9AFF 60%,#B794F6); -webkit-background-clip:text;
-                     background-clip:text; color:transparent;}
   .wdb-hero p {margin:.25rem 0 0; color:#9AA6B8; font-size:.92rem;}
   .chip {display:inline-block; padding:.18rem .65rem; border-radius:999px; font-size:.78rem; font-weight:600;
          border:1px solid rgba(148,163,184,.25); color:#C9D3E3; background:rgba(148,163,184,.08); margin-left:.4rem;}
