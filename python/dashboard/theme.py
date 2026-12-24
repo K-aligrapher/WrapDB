@@ -9,6 +9,7 @@ INK = "#15181C"  # primary text
 INK_2 = "#4A4F57"  # secondary text
 INK_3 = "#7C8087"  # tertiary text, axis labels
 RULE = "rgba(21,24,28,.16)"  # hairline rule
+RULE_STRONG = "rgba(21,24,28,.55)"  # emphasised rule
 
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
