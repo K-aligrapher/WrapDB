@@ -14,3 +14,22 @@ def register_template() -> None:
         yaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
         legend=dict(orientation="h", y=1.12, x=0), hoverlabel=dict(font_size=12)))
     pio.templates.default = "warpdb"
+
+
+def timeline_fig(stages: pd.DataFrame) -> go.Figure:
+    st_ = stages.copy()
+    st_["order"] = st_["op"].map(lambda o: -1 if o == "upload" else 0)  # the PCIe upload happens before the compute
+    st_ = st_.sort_values("order", kind="stable")
+    fig = go.Figure()
+    t = 0.0
+    for _, s in st_.iterrows():
+        name = f"{s.op} {s.label}".strip()
+        fig.add_trace(go.Bar(
+            y=[f"{name} ({s.device})"], x=[max(s.ms, 0.001)], base=[t], orientation="h",
+            marker_color=OP_COLORS["upload"] if s.op == "upload" else DEV_C.get(s.device, "#888"),
+            text=f"{s.ms:.2f} ms", textposition="inside", insidetextanchor="start", name=s.op, showlegend=False,
+            hovertemplate=f"{name}<br>{s.ms:.3f} ms<br>rows {s.rows_in:,.0f} → {s.rows_out:,.0f}<extra></extra>"))
+        t += max(s.ms, 0.001)
+    fig.update_layout(height=60 + 38 * len(st_), margin=dict(l=0, r=10, t=10, b=30), xaxis_title="ms (cumulative)",
+                      yaxis=dict(autorange="reversed"), bargap=0.25)
+    return fig

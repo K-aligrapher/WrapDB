@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
-from charts import register_template  # noqa: E402
+from charts import register_template, timeline_fig  # noqa: E402
 from widgets import device_chip, phase_pipeline  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
@@ -62,25 +62,6 @@ def log_history(db, label: str, res):
     st.session_state.history.append(dict(
         n=len(st.session_state.history) + 1, query=label, device=res.device, ms=res.ms,
         cache_mb=s.get("cache_mb", 0.0), peak_mb=s.get("peak_mb", 0.0), in_use_mb=s.get("in_use_mb", 0.0)))
-
-
-def timeline_fig(stages: pd.DataFrame) -> go.Figure:
-    st_ = stages.copy()
-    st_["order"] = st_["op"].map(lambda o: -1 if o == "upload" else 0)  # the PCIe upload happens before the compute
-    st_ = st_.sort_values("order", kind="stable")
-    fig = go.Figure()
-    t = 0.0
-    for _, s in st_.iterrows():
-        name = f"{s.op} {s.label}".strip()
-        fig.add_trace(go.Bar(
-            y=[f"{name} ({s.device})"], x=[max(s.ms, 0.001)], base=[t], orientation="h",
-            marker_color=OP_COLORS["upload"] if s.op == "upload" else DEV_C.get(s.device, "#888"),
-            text=f"{s.ms:.2f} ms", textposition="inside", insidetextanchor="start", name=s.op, showlegend=False,
-            hovertemplate=f"{name}<br>{s.ms:.3f} ms<br>rows {s.rows_in:,.0f} → {s.rows_out:,.0f}<extra></extra>"))
-        t += max(s.ms, 0.001)
-    fig.update_layout(height=60 + 38 * len(st_), margin=dict(l=0, r=10, t=10, b=30), xaxis_title="ms (cumulative)",
-                      yaxis=dict(autorange="reversed"), bargap=0.25)
-    return fig
 
 
 def fmt_rows(x):
