@@ -187,3 +187,6 @@ hr {
 .chip.gpu::before {
   background: var(--gpu);
 }
+.chip.cpu::before {
+  background: var(--cpu);
+}
