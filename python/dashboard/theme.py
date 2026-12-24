@@ -27,7 +27,7 @@ HYB_C = "#E3A400"  # marigold: hybrid plans and the PCIe hand-off
 ACCENT = HYB_C
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
 OP_COLORS = {
-    "scan": "#4C9AFF",
+    "scan": "#6B7076",
     "join": "#FFB020",
     "aggregate": "#76B900",
     "sort": "#B794F6",
