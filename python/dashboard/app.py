@@ -69,7 +69,7 @@ def fmt_rows(x):
 
 
 # --------------------------------------------------------------------------------------------- sidebar
-st.sidebar.title("⚡ WarpDB")
+st.sidebar.title("WarpDB")
 sfs = warpdb.tpch.available_scale_factors() or [0.01]
 sf = st.sidebar.selectbox("TPC-H scale factor", sfs, index=0, help="CSV data under data/ (generated on demand with DuckDB)")
 db = get_db(sf)
