@@ -18,7 +18,6 @@
   --radius: 2px;
   --measure: 1240px;
 }
-  .stButton > button {border-radius:10px; font-weight:600; border:1px solid rgba(148,163,184,.25);}
   .stButton > button[kind="primary"] {background:linear-gradient(90deg,#76B900,#5E9400); border:none; color:#0A0E15;}
   .stButton > button:hover {border-color:#76B900;}
   textarea {font-family: "JetBrains Mono", Consolas, monospace !important; font-size:.9rem !important;}
