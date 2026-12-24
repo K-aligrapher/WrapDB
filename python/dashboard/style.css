@@ -345,3 +345,8 @@ textarea {
   border-radius: var(--radius);
   border-color: var(--rule-strong);
 }
+[data-baseweb="input"] > div, [data-baseweb="textarea"] {
+  background: var(--paper-2);
+  border-radius: var(--radius);
+  border-color: var(--rule-strong);
+}
