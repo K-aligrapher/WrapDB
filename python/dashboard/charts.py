@@ -11,9 +11,12 @@ def register_template() -> None:
         colorway=[GPU_C, CPU_C, HYB_C, OP_COLORS["join"], OP_COLORS["sort"], OP_COLORS["project"]],
         font=dict(family=f"{FONT_MONO}, Consolas, monospace", size=12, color=INK),
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
-        yaxis=dict(gridcolor="rgba(148,163,184,.14)", zerolinecolor="rgba(148,163,184,.25)"),
-        legend=dict(orientation="h", y=1.12, x=0), hoverlabel=dict(font_size=12)))
+        xaxis=dict(showgrid=False, linecolor=RULE_STRONG, ticks="outside", tickcolor=RULE_STRONG, zeroline=False,
+                   title_font=dict(size=11, color=INK_2), tickfont=dict(size=11, color=INK_2)),
+        yaxis=dict(gridcolor=RULE, linecolor=RULE_STRONG, zerolinecolor=RULE_STRONG,
+                   title_font=dict(size=11, color=INK_2), tickfont=dict(size=11, color=INK_2)),
+        legend=dict(orientation="h", y=1.12, x=0, font=dict(size=11), bgcolor="rgba(0,0,0,0)"),
+        hoverlabel=dict(font_size=12, font_family=FONT_MONO, bgcolor=PAPER, bordercolor=INK)))
     pio.templates.default = "warpdb"
 
 
