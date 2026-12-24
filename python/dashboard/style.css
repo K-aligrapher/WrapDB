@@ -132,4 +132,5 @@ hr {
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: 1.5rem;
+  border-bottom: 1px solid var(--rule-strong);
 }
