@@ -80,3 +80,6 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
   padding-top: 1.2rem;
   max-width: var(--measure);
 }
+[data-testid="stHeader"] {
+  background: transparent;
+}
