@@ -16,6 +16,7 @@ traces/
 .pytest_cache/
 st_*.txt
 gtest_*.txt
-.streamlit/
+.streamlit/*
+!.streamlit/config.toml
 *.pyd.old
 *.pyd.*
