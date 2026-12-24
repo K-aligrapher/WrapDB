@@ -1,4 +1,5 @@
 :root {
+  --paper: #F1EEE6;
   /* tokens */
 }
   .block-container {padding-top: 1.6rem; max-width: 1280px;}
