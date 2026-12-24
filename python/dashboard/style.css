@@ -372,3 +372,8 @@ textarea {
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
 }
+[data-testid="stDataFrame"], .stPlotlyChart {
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  overflow: hidden;
+}
