@@ -318,4 +318,6 @@ hr {
   font-family: var(--font-mono);
   font-size: .78rem;
   font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .08em;
 }
