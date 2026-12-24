@@ -71,3 +71,9 @@ def pipeline_svg(phase_devices: str, transfer_note: bool = True) -> str:
                    f'<text x="{x + 12}" y="{y + _LANE_H / 2 + 4}">{name.upper()}</text></g>')
     out.append("</svg></div>")
     return "".join(out)
+
+
+def decision_html(choice: str, sub: str) -> str:
+    """The optimizer's verdict, set like a rubber stamp."""
+    return (f'<div class="decision {html.escape(choice)}"><div class="sub">OPTIMIZER DECISION</div>'
+            f'<div class="big">{html.escape(choice.upper())}</div><div class="sub">{html.escape(sub)}</div></div>')
