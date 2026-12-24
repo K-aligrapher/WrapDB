@@ -321,3 +321,8 @@ hr {
   text-transform: uppercase;
   letter-spacing: .08em;
 }
+.stButton > button:hover {
+  background: var(--paper-3);
+  border-color: var(--ink);
+  color: var(--ink);
+}
