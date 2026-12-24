@@ -120,11 +120,11 @@ with tab_q:
     if res is not None:
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Execution time", f"{res.ms:.2f} ms")
-        ran = (res.device or "?").upper()
+        ran, ran_help = (res.device or "?").upper(), None
         if res.device == "hybrid" and res.phase_devices:
             sc, jn, tl = res.phase_devices.split(",")
-            ran = f"HYBRID  (scan {sc} · join {jn} · tail {tl})"
-        m2.metric("Ran on", ran)
+            ran_help = f"scan on {sc.upper()}, join on {jn.upper()}, tail on {tl.upper()}"
+        m2.metric("Ran on", ran, help=ran_help)
         m3.metric("Rows", f"{res.nrows:,}")
         fused = any("jit-fused" in t for t in res.trace)
         m4.metric("JIT-fused kernels", "yes" if fused else "no")
