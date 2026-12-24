@@ -28,7 +28,7 @@ ACCENT = HYB_C
 DEV_C = {"cpu": CPU_C, "gpu": GPU_C, "hybrid": HYB_C}
 OP_COLORS = {
     "scan": "#6B7076",
-    "join": "#FFB020",
+    "join": "#0F7C8A",
     "aggregate": "#76B900",
     "sort": "#B794F6",
     "project": "#8B93A7",
