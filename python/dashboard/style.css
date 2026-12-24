@@ -502,3 +502,10 @@ textarea {
     animation: none;
   }
 }
+.decision {
+  border: 2px solid var(--ink);
+  padding: .8rem 1rem;
+  margin-bottom: .8rem;
+  background: var(--paper);
+  transform: rotate(-1deg);
+}
