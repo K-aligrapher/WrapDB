@@ -340,3 +340,8 @@ textarea {
   background: var(--paper-2) !important;
   border-radius: var(--radius) !important;
 }
+[data-baseweb="select"] > div {
+  background: var(--paper-2);
+  border-radius: var(--radius);
+  border-color: var(--rule-strong);
+}
