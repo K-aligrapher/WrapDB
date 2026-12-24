@@ -305,3 +305,7 @@ hr {
 .stTabs [data-baseweb="tab"]:hover {
   color: var(--ink);
 }
+.stTabs [aria-selected="true"] {
+  color: var(--ink);
+  background: transparent;
+}
