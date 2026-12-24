@@ -492,3 +492,18 @@ textarea {
   stroke: var(--paper);
   stroke-width: 5px;
 }
+.wdb-pipe .seg {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: wdb-draw .45s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes wdb-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
