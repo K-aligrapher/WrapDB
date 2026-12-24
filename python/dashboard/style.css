@@ -191,3 +191,8 @@ hr {
   background: var(--paper-2);
   border-right: 1px solid var(--rule-strong);
 }
+[data-testid="stSidebar"] h1 {
+  font-size: 2.6rem !important;
+  line-height: 1;
+  padding: 0 0 .6rem;
+}
