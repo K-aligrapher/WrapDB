@@ -309,3 +309,7 @@ hr {
   color: var(--ink);
   background: transparent;
 }
+.stTabs [data-baseweb="tab-highlight"] {
+  background: var(--gpu);
+  height: 3px;
+}
