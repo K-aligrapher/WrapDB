@@ -315,4 +315,7 @@ hr {
   background: transparent;
   color: var(--ink);
   box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  font-weight: 500;
 }
