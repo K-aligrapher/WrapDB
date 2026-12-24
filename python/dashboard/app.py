@@ -270,8 +270,8 @@ with tab_gpu:
         by_t = rdf.groupby("table", as_index=False).agg(**{"resident MB": ("res_mb", "sum"), "total MB": ("mb", "sum")})
         fig = go.Figure()
         fig.add_bar(x=by_t["table"], y=by_t["resident MB"], name="resident in VRAM", marker_color=GPU_C)
-        fig.add_bar(x=by_t["table"], y=by_t["total MB"] - by_t["resident MB"], name="host only", marker_color="#BBBBBB")
-        fig.update_layout(barmode="stack", height=300, yaxis_title="MB", margin=dict(t=20))
+        fig.add_bar(x=by_t["table"], y=by_t["total MB"] - by_t["resident MB"], name="host only", marker_color="#CFCABD")
+        fig.update_layout(barmode="stack", height=300, bargap=0.4, yaxis_title="MB", margin=dict(t=20))
         cA, cB = st.columns([1, 1])
         cA.plotly_chart(fig, use_container_width=True)
         with cB.expander("Column-level residency", expanded=False):
