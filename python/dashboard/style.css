@@ -329,3 +329,8 @@ hr {
 .stButton > button:active {
   transform: translateY(1px);
 }
+.stButton > button[kind="primary"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
