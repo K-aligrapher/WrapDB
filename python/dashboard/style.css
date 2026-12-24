@@ -415,3 +415,10 @@ textarea {
   background-color: var(--gpu);
   border-radius: 0;
 }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper);
+}
