@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
+from widgets import device_chip  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -34,10 +35,6 @@ pio.templates["warpdb"] = go.layout.Template(layout=dict(
 pio.templates.default = "warpdb"
 
 inject_css(st)
-
-
-def device_chip(dev: str) -> str:
-    return f'<span class="chip {dev}">{dev.upper()}</span>'
 
 
 def phase_pipeline(phase_devices: str, transfer_note: bool = True) -> str:
