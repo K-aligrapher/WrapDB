@@ -357,3 +357,7 @@ textarea {
   letter-spacing: .1em;
   color: var(--ink-2);
 }
+[data-testid="stSlider"] [role="slider"] {
+  background: var(--gpu);
+  box-shadow: none;
+}
