@@ -21,7 +21,7 @@ FONTS_URL = ("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;50
              "&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap")
 
 # --- device and operator palette (replaced below)
-CPU_C = "#4C9AFF"
+CPU_C = "#6B7076"  # graphite: the CPU is the neutral baseline
 GPU_C = "#2437D9"  # cobalt: the GPU is the subject, so it gets the one saturated colour
 HYB_C = "#B794F6"
 ACCENT = "#FFB020"
