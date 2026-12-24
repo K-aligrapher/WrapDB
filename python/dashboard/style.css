@@ -116,3 +116,6 @@ a {
   color: var(--gpu);
   text-underline-offset: 3px;
 }
+hr {
+  border-color: var(--rule-strong);
+}
