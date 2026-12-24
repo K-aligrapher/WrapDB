@@ -18,16 +18,6 @@
   --radius: 2px;
   --measure: 1240px;
 }
-  /* phase pipeline */
-  .pipe {display:flex; align-items:stretch; gap:.35rem; margin:.4rem 0 1rem;}
-  .stage {flex:1; padding:.7rem .9rem; border-radius:12px; border:1px solid rgba(148,163,184,.2); background:#111827;}
-  .stage small {display:block; color:#9AA6B8; text-transform:uppercase; letter-spacing:.07em; font-size:.68rem;}
-  .stage b {font-size:1.15rem;}
-  .stage.cpu {border-color:rgba(76,154,255,.55); box-shadow:inset 0 -3px 0 #4C9AFF;}
-  .stage.gpu {border-color:rgba(118,185,0,.55); box-shadow:inset 0 -3px 0 #76B900;}
-  .stage.cpu b {color:#4C9AFF;} .stage.gpu b {color:#76B900;}
-  .arrow {align-self:center; color:#6B7790; font-size:1.2rem;}
-  .arrow.xfer {color:#FFB020; font-size:.7rem; text-align:center; line-height:1.1;}
   .decision {padding:1rem 1.2rem; border-radius:14px; border:1px solid rgba(148,163,184,.18); background:#111827;
              margin-bottom:.7rem;}
   .decision .big {font-size:1.9rem; font-weight:800; letter-spacing:-.02em;}
