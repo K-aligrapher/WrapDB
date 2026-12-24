@@ -221,3 +221,8 @@ hr {
   text-transform: uppercase;
   letter-spacing: .08em;
 }
+.wdb-status small {
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  color: var(--ink-2);
+}
