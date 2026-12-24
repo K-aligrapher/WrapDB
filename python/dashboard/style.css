@@ -5,6 +5,7 @@
   --ink: #15181C;
   --ink-2: #4A4F57;
   --ink-3: #7C8087;
+  --rule: rgba(21,24,28,.16);
   /* tokens */
 }
   .block-container {padding-top: 1.6rem; max-width: 1280px;}
