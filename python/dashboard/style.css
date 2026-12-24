@@ -406,3 +406,8 @@ textarea {
 [data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {
   border-left-color: var(--bad);
 }
+.stProgress > div > div > div {
+  background: var(--paper-3);
+  border-radius: 0;
+  height: 6px;
+}
