@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
-from widgets import device_chip  # noqa: E402
+from widgets import device_chip, phase_pipeline  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -35,22 +35,6 @@ pio.templates["warpdb"] = go.layout.Template(layout=dict(
 pio.templates.default = "warpdb"
 
 inject_css(st)
-
-
-def phase_pipeline(phase_devices: str, transfer_note: bool = True) -> str:
-    """HTML strip: scan -> join -> tail, each coloured by the device it ran on, with a hand-off marker where it changes."""
-    names = ("Scan", "Join", "Tail")
-    devs = phase_devices.split(",")
-    out = ['<div class="pipe">']
-    for i, (n, d) in enumerate(zip(names, devs)):
-        if i:
-            if devs[i - 1] != d and transfer_note:
-                out.append('<div class="arrow xfer">PCIe<br>row ids ➜</div>')
-            else:
-                out.append('<div class="arrow">➜</div>')
-        out.append(f'<div class="stage {d}"><small>{n}</small><b>{d.upper()}</b></div>')
-    out.append("</div>")
-    return "".join(out)
 
 
 # --------------------------------------------------------------------------------------------- session & data
