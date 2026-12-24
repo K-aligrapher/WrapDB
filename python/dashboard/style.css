@@ -134,3 +134,10 @@ hr {
   gap: 1.5rem;
   border-bottom: 1px solid var(--rule-strong);
 }
+.wdb-kicker {
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
