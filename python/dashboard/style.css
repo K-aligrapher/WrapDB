@@ -361,3 +361,9 @@ textarea {
   background: var(--gpu);
   box-shadow: none;
 }
+[data-baseweb="tag"] {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-radius: var(--radius) !important;
+  font-family: var(--font-mono);
+}
