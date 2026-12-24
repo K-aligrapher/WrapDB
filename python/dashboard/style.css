@@ -522,3 +522,15 @@ textarea {
   text-transform: uppercase;
   color: var(--ink-2);
 }
+.decision.gpu {
+  border-color: var(--gpu);
+  color: var(--gpu);
+}
+.decision.cpu {
+  border-color: var(--cpu);
+  color: var(--cpu);
+}
+.decision.hybrid {
+  border-color: var(--hybrid);
+  color: var(--hybrid);
+}
