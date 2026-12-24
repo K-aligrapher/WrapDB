@@ -204,3 +204,10 @@ hr {
   border-top: 1px solid var(--rule-strong);
   border-bottom: 1px solid var(--rule);
 }
+.wdb-status .mark {
+  flex: none;
+  width: .7rem;
+  height: .7rem;
+  margin-top: .25rem;
+  background: var(--ink-3);
+}
