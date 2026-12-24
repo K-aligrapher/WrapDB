@@ -20,3 +20,7 @@ gtest_*.txt
 !.streamlit/config.toml
 *.pyd.old
 *.pyd.*
+
+# documents (reports are shared separately)
+*.pdf
+*.docx
