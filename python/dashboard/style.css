@@ -422,3 +422,7 @@ textarea {
 ::-webkit-scrollbar-track {
   background: var(--paper);
 }
+::-webkit-scrollbar-thumb {
+  background: var(--paper-3);
+  border: 2px solid var(--paper);
+}
