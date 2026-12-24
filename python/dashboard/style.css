@@ -411,3 +411,7 @@ textarea {
   border-radius: 0;
   height: 6px;
 }
+.stProgress > div > div > div > div {
+  background-color: var(--gpu);
+  border-radius: 0;
+}
