@@ -105,3 +105,10 @@ code {
   border-radius: var(--radius);
   padding: .05rem .3rem;
 }
+[data-testid="stCode"] pre {
+  background: var(--paper-2) !important;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: .8rem;
+}
