@@ -16,6 +16,7 @@
   --font-mono: "IBM Plex Mono", "JetBrains Mono", Consolas, monospace;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --radius: 2px;
+  --measure: 1240px;
   /* tokens */
 }
   .block-container {padding-top: 1.6rem; max-width: 1280px;}
