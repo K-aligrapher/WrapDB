@@ -3,6 +3,7 @@ import os
 
 # --- paper and ink
 PAPER = "#F1EEE6"  # warm paper background
+PAPER_2 = "#E8E4D8"  # sidebar and raised surfaces
 
 # --- device and operator palette (replaced below)
 CPU_C, GPU_C, ACCENT = "#4C9AFF", "#76B900", "#FFB020"
