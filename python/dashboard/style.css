@@ -335,3 +335,9 @@ hr {
   border-color: var(--gpu);
   color: #fff;
 }
+textarea {
+  font-family: var(--font-mono) !important;
+  font-size: .88rem !important;
+  background: var(--paper-2) !important;
+  border-radius: var(--radius) !important;
+}
