@@ -8,6 +8,7 @@
   --rule: rgba(21,24,28,.16);
   --rule-strong: rgba(21,24,28,.55);
   --gpu: #2437D9;
+  --cpu: #6B7076;
   /* tokens */
 }
   .block-container {padding-top: 1.6rem; max-width: 1280px;}
