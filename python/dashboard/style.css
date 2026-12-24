@@ -18,11 +18,6 @@
   --radius: 2px;
   --measure: 1240px;
 }
-  .decision {padding:1rem 1.2rem; border-radius:14px; border:1px solid rgba(148,163,184,.18); background:#111827;
-             margin-bottom:.7rem;}
-  .decision .big {font-size:1.9rem; font-weight:800; letter-spacing:-.02em;}
-  .decision.cpu .big {color:#4C9AFF;} .decision.gpu .big {color:#76B900;} .decision.hybrid .big {color:#B794F6;}
-  .decision .sub {color:#9AA6B8; font-size:.85rem;}
 html, body, .stApp, [data-testid="stAppViewContainer"] {
   font-family: var(--font-sans);
   color: var(--ink);
