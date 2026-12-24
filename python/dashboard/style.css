@@ -124,3 +124,9 @@ hr {
   font-size: .74rem;
   color: var(--ink-2);
 }
+.wdb-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1.5rem;
+}
