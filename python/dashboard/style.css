@@ -249,8 +249,10 @@ hr {
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
-[data-testid="stMetricValue"] > div {
-  white-space: normal;
+[data-testid="stMetricValue"] * {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
   overflow-wrap: anywhere;
   line-height: 1.15;
 }
