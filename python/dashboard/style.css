@@ -141,3 +141,9 @@ hr {
   text-transform: uppercase;
   color: var(--ink-2);
 }
+.wdb-hero h1 {
+  font-size: 4.2rem !important;
+  line-height: .92;
+  margin: .15rem 0 .4rem;
+  padding: 0;
+}
