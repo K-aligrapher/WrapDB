@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warpdb  # noqa: E402
 from charts import register_template, timeline_fig  # noqa: E402
-from widgets import device_chip, hero_html, phase_pipeline, status_html, tables_ledger_html  # noqa: E402
+from widgets import device_chip, hero_html, phase_pipeline, pipeline_svg, status_html, tables_ledger_html  # noqa: E402
 from theme import ACCENT, CPU_C, DEV_C, GPU_C, HYB_C, OP_COLORS, inject_css  # noqa: E402
 from warpdb import queries  # noqa: E402
 
@@ -129,9 +129,9 @@ with tab_q:
         fused = any("jit-fused" in t for t in res.trace)
         m4.metric("JIT-fused kernels", "yes" if fused else "no")
         if res.device in ("cpu", "gpu"):
-            st.markdown(phase_pipeline(",".join([res.device] * 3)), unsafe_allow_html=True)
+            st.markdown(pipeline_svg(",".join([res.device] * 3)), unsafe_allow_html=True)
         elif res.device == "hybrid" and res.phase_devices:
-            st.markdown(phase_pipeline(res.phase_devices), unsafe_allow_html=True)
+            st.markdown(pipeline_svg(res.phase_devices), unsafe_allow_html=True)
         if res.is_explain:
             st.code("\n".join(res.plan_lines), language="text")
         else:
