@@ -233,3 +233,8 @@ hr {
   font-family: var(--font-mono);
   font-size: .74rem;
 }
+.wdb-ledger li {
+  display: flex;
+  align-items: baseline;
+  padding: .15rem 0;
+}
