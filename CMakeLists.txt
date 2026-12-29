@@ -41,6 +41,7 @@ add_library(warpdb_core STATIC
   src/exec/engine.cpp
   src/exec/placement.cpp
   src/exec/calibrate.cpp
+  src/exec/ooc.cpp
   src/optimizer/cost_model.cpp)
 target_include_directories(warpdb_core PUBLIC src)
 if(MSVC)
