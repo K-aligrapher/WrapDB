@@ -63,3 +63,35 @@ Groups that no row reached (a chunk whose filter removed everything) are dropped
 aggregate whose input is empty in every chunk keeps the engine's own empty-input answer. Floating-point sums add in a
 different order than a one-piece run, so they can differ in the last digits; the tests compare with a 1e-9 relative
 tolerance.
+
+## Cost and what the optimizer assumes
+
+The chunked GPU plan is priced as: the same stage work as the one-piece plan, plus the fixed per-stage overhead once
+per extra chunk, plus the PCIe upload of the whole streamed table (chunk columns are never cached, so this is paid on
+every query), plus the cold columns of the resident tables, plus a CPU aggregate for the merge. It is chosen only if
+that beats the CPU estimate. `EXPLAIN` marks such plans as out-of-core.
+
+Large uploads go through `PinnedUploader` (`src/gpu/memory.cuh`): two 8 MiB pinned buffers, filled by the CPU while the
+DMA engine sends the other one. Copying straight from pageable memory ran at about 1.6 GB/s on the development laptop;
+the staged path reaches about 6 GB/s, which cut the per-chunk time 3x. All cold column uploads use it.
+
+## Results
+
+[docs/BENCHMARKS_OOC.md](BENCHMARKS_OOC.md): TPC-H SF1 with the VRAM budget shrunk from 4.2 GB to 60 MB on an RTX 5050
+Laptop GPU. Every answer matches the CPU engine. When the data stops fitting, a query pays for re-uploading the streamed
+table: Q6 goes from 1 ms to about 55-60 ms, still 2-3x faster than the CPU engine and about 5x slower than DuckDB. Q10
+(1.5 million groups) gains least, because merging its large partial results on the CPU dominates.
+
+## Honest limits
+
+* **Emulated, not measured at scale.** The development machine has 8 GB of VRAM and 23 GB of RAM, so SF10 does not fit
+  in host memory either. The benchmark shrinks the VRAM budget instead of growing the data. The mechanism is the same;
+  a real SF10+ run on a larger machine would be a valuable contribution.
+* One table is streamed. If the other tables' referenced columns need more than half of the budget, the query is not
+  chunked (`device = gpu` reports why; `auto` falls back to the CPU).
+* Dimension-table hash tables are rebuilt for every chunk.
+* The upload of chunk *k+1* does not overlap the compute of chunk *k*; only the host-side copy and the pinned staging
+  overlap. For scan-heavy queries the upload dominates anyway, so the gain would be small.
+* Hybrid CPU+GPU execution is not combined with streaming; a streamed query runs entirely on one device.
+* Aggregates that do not decompose (`count(distinct ...)`) are not supported by the engine at all yet.
+* The merge runs on the CPU. Queries with very many groups produce large partial results.
