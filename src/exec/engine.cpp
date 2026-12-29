@@ -500,8 +500,16 @@ std::string fmt_ms(double ms) {
 }  // namespace
 
 // ------------------------------------------------------------------------------------------
+static uint64_t ndv_key(const Table* t, int col) { return (reinterpret_cast<uint64_t>(t) << 8) ^ static_cast<uint64_t>(col); }
+
+void Engine::seed_ndv(const std::shared_ptr<Table>& t, int col, double ndv) { ndv_cache_[ndv_key(t.get(), col)] = ndv; }
+
+void Engine::forget_ndv(const std::shared_ptr<Table>& t) {
+  for (size_t c = 0; c < t->cols.size(); ++c) ndv_cache_.erase(ndv_key(t.get(), static_cast<int>(c)));
+}
+
 double Engine::column_ndv(const std::shared_ptr<Table>& t, int col) {
-  uint64_t key = (reinterpret_cast<uint64_t>(t.get()) << 8) ^ static_cast<uint64_t>(col);
+  uint64_t key = ndv_key(t.get(), col);
   auto it = ndv_cache_.find(key);
   if (it != ndv_cache_.end()) return it->second;
   const Column& c = *t->cols[col];

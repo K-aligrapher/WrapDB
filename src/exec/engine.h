@@ -109,6 +109,8 @@ class Engine {
 
   // ---- statistics & shared planning helpers ----
   double column_ndv(const std::shared_ptr<Table>& t, int col);
+  void seed_ndv(const std::shared_ptr<Table>& t, int col, double ndv);  // pre-fill the distinct-count estimate
+  void forget_ndv(const std::shared_ptr<Table>& t);                      // drop a temporary table's estimates
   double key_ndv(const PlannedQuery& pq, const ExprP& e, size_t n);
   int pick_start(const PlannedQuery& pq, const std::vector<size_t>& rel_n) const;
   int pick_next(const PlannedQuery& pq, const std::vector<bool>& joined, size_t cur_n,
