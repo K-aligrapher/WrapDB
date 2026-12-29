@@ -31,6 +31,8 @@
   PCIe upload of columns that are not already in VRAM. **95% hit rate** against an oracle, 100% at SF1.
 - **Hybrid CPU+GPU execution.** Scan, join and tail phases can each run on a different device, handing over row-id
   relations instead of columns.
+- **Larger than VRAM.** When a query's columns do not fit on the GPU, the biggest table is streamed through in chunks and
+  the partial results are merged exactly (`docs/OUT_OF_CORE.md`). Answers are identical; only the time changes.
 - **Verified against DuckDB.** 31 differential queries match under CPU, GPU and every mixed plan at SF0.1 and SF1.
 - **A dashboard that explains itself.** Run SQL, see where each phase ran, inspect the optimizer's predicted-vs-actual
   decisions, watch VRAM residency and the JIT cache, and benchmark live against DuckDB.
