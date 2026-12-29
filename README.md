@@ -268,6 +268,8 @@ CUDA versions and the SQL you ran.
 | [docs/BENCHMARKS_TPCH.md](docs/BENCHMARKS_TPCH.md) | TPC-H results: CPU, GPU, DuckDB |
 | [docs/BENCHMARKS_GPU_PRIMS.md](docs/BENCHMARKS_GPU_PRIMS.md) | Hand-written primitives vs CUB |
 | [docs/BENCHMARKS_JIT.md](docs/BENCHMARKS_JIT.md) | JIT fusion speed-ups |
+| [docs/OUT_OF_CORE.md](docs/OUT_OF_CORE.md) | Chunked execution for data larger than VRAM: design, controls, limits |
+| [docs/BENCHMARKS_OOC.md](docs/BENCHMARKS_OOC.md) | TPC-H with the VRAM budget shrunk from 4.2 GB to 60 MB |
 | [docs/PLACEMENT_EVAL.md](docs/PLACEMENT_EVAL.md) | Optimizer vs oracle |
 | [docs/HYBRID_EVAL.md](docs/HYBRID_EVAL.md) | Hybrid plans vs single device |
 
