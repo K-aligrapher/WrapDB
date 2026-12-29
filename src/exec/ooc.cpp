@@ -225,4 +225,18 @@ struct PartialSpec {
 
 }  // namespace
 
+namespace {
+
+// Returns an empty string when the query can be merged chunk by chunk, else the reason it cannot.
+std::string ooc_unsupported(const PlannedQuery& pq) {
+  for (auto& a : pq.aggs) {
+    const std::string& f = a->name;
+    if (f != "sum" && f != "count" && f != "min" && f != "max" && f != "avg") return "aggregate " + f + " cannot be merged";
+    if (a->args.empty()) return "aggregate without an argument";
+  }
+  return "";
+}
+
+}  // namespace
+
 }  // namespace warpdb
