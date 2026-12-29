@@ -124,6 +124,8 @@ with tab_q:
         if res.device == "hybrid" and res.phase_devices:
             sc, jn, tl = res.phase_devices.split(",")
             ran_help = f"scan on {sc.upper()}, join on {jn.upper()}, tail on {tl.upper()}"
+        if res.chunks:
+            ran_help = f"streamed {res.chunk_table} in {res.chunks} chunks of {res.chunk_rows:,} rows"
         m2.metric("Ran on", ran, help=ran_help)
         m3.metric("Rows", f"{res.nrows:,}")
         fused = any("jit-fused" in t for t in res.trace)
