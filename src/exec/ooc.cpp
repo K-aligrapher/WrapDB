@@ -375,4 +375,21 @@ std::shared_ptr<Column> concat_column(const std::vector<QueryResult>& parts, siz
 
 }  // namespace
 
+namespace {
+
+// One table holding every chunk's partial rows, with the partial columns named __k0.. / __a0.. / __n etc.
+std::shared_ptr<Table> merge_table(const std::vector<QueryResult>& parts) {
+  auto t = std::make_shared<Table>();
+  t->name = "__partials";
+  size_t ncols = parts.front().cols.size();
+  for (size_t j = 0; j < ncols; ++j) {
+    t->names.push_back(parts.front().names[j]);
+    t->cols.push_back(concat_column(parts, j));
+  }
+  for (auto& p : parts) t->nrows += p.nrows;
+  return t;
+}
+
+}  // namespace
+
 }  // namespace warpdb
