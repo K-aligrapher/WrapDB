@@ -201,4 +201,28 @@ std::string output_name(const SelectItem& it) {
 
 }  // namespace
 
+namespace {
+
+// How the columns of a per-chunk result map back to the original query.
+struct AggPart {
+  std::string fn;  // sum | count | min | max | avg
+  int a = -1;      // partial column (sum / count / min / max; the partial SUM for avg)
+  int b = -1;      // avg only: the partial COUNT
+};
+
+struct PartialSpec {
+  bool agg = false;
+  PlannedQuery pq;                 // per-chunk query; tabs[drive] is swapped for each chunk
+  int nkeys = 0;                   // agg: group keys occupy partial columns [0, nkeys)
+  std::vector<ExprP> keys;         // agg: the group-by expressions of the original query
+  std::vector<ExprP> orig_aggs;    // agg: the distinct aggregates of the original query ...
+  std::vector<AggPart> parts;      // ... and where their partials live
+  int n_col = -1;                  // agg: hidden count(*) column (rows that fed each group)
+  int nitems = 0;                  // non-agg: number of original select items (partial columns [0, nitems))
+  int norder = 0;                  // non-agg: hidden ORDER BY columns follow the items
+  std::vector<std::string> names;  // output column names of the original query
+};
+
+}  // namespace
+
 }  // namespace warpdb
