@@ -198,7 +198,7 @@ The full design is in [docs/PRD.md](docs/PRD.md).
 src/
   sql/          SQL parser and AST
   storage/      columnar tables, CSV ingest
-  exec/         CPU executor, placement and hybrid execution, calibration
+  exec/         CPU executor, placement and hybrid execution, calibration, out-of-core chunking (ooc.cpp)
   optimizer/    cost model
   gpu/          CUDA backend, allocator, column cache
     prims/      hand-written scan / compaction / radix sort / hash table
@@ -224,6 +224,8 @@ docs/           PRD, benchmark and evaluation write-ups, roadmap
 .\.venv\Scripts\python tests\eval_hybrid.py                           # hybrid plans vs best single device
 .\.venv\Scripts\python tests\bench_tpch.py                            # TPC-H benchmark
 .\.venv\Scripts\python tests\bench_jit.py                             # JIT on vs off
+.\.venv\Scripts\python tests\diff_test.py --sf 1 --device gpu --vram 150   # 31 queries streamed in chunks
+.\.venv\Scripts\python tests\bench_ooc.py                             # shrinking VRAM budget sweep
 ```
 
 Differential tests generate TPC-H data with DuckDB on first run.
