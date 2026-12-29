@@ -21,6 +21,9 @@ struct QueryResult {
   std::vector<StageStat> stages;        // structured per-stage measurements (feed the cost model)
   std::string device_used;              // "cpu" | "gpu" | "hybrid"
   std::string phase_devices;            // hybrid only: devices of the scan, join and tail phases, e.g. "gpu,gpu,cpu"
+  int chunks = 0;                       // out-of-core only: number of row chunks the largest table was streamed in
+  size_t chunk_rows = 0;                // out-of-core only: rows per chunk
+  std::string chunk_table;              // out-of-core only: the streamed (largest) table
   double ms = 0;
   bool explain = false;                 // print plan_lines/trace instead of rows
 };
