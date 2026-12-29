@@ -237,7 +237,7 @@ class ColumnCache {
     const void* src = c.type == Type::INT64 ? static_cast<const void*>(c.i64.data())
                       : c.type == Type::FLOAT64 ? static_cast<const void*>(c.f64.data())
                                                 : static_cast<const void*>(c.i32.data());
-    if (bytes) WDB_CUDA_CHECK(cudaMemcpy(e.buf.data(), src, bytes, cudaMemcpyHostToDevice));
+    if (bytes) PinnedUploader::instance().upload(e.buf.data(), src, bytes);
     e.bytes = bytes;
     e.stamp = clock_;
     used_ += bytes;
