@@ -87,6 +87,6 @@ def ooc_html(chunks: int, chunk_rows: int, table: str, table_rows: int) -> str:
     ticks = "".join('<i style="animation-delay:%dms"></i>' % (i * 25) for i in range(shown))
     more = f"<em>+{chunks - shown}</em>" if chunks > shown else ""
     return (f'<div class="wdb-ooc"><div class="strip">{ticks}{more}</div>'
-            f"<p><b>Streamed in {chunks} chunks.</b> The columns this query reads from <code>{html.escape(table)}</code> "
+            f"<p><b>Streamed in {chunks} chunk{'s' if chunks != 1 else ''}.</b> The columns this query reads from <code>{html.escape(table)}</code> "
             f"({table_rows:,} rows) did not fit in VRAM, so it went through the GPU {chunk_rows:,} rows at a time "
             f"and the partial results were merged exactly.</p></div>")
