@@ -61,6 +61,8 @@ struct PlacementEstimate {
   double cpu_ms = 0, gpu_ms = 0;      // gpu_ms includes upload_ms
   bool gpu_feasible = false;
   std::string gpu_reason;             // why the GPU is not feasible, if so
+  int ooc_chunks = 0;                 // > 0: the GPU plan streams the largest table in this many chunks (out-of-core)
+  double ooc_ms = 0;                  // its predicted cost (also stored in gpu_ms)
   std::string choice = "cpu";         // "cpu" | "gpu" | "hybrid"
   bool has_hybrid = false;            // a mixed CPU/GPU plan was priced (best one below)
   PhaseDevices hybrid_dev;            // best mixed plan: device per phase
