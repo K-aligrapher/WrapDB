@@ -231,6 +231,25 @@ class PyDatabase {
     return estimate_to_dict(e);
   }
 
+  std::string get_ooc() const { return eng_.ooc_mode; }
+  void set_ooc(const std::string& m) {
+    if (m != "auto" && m != "off" && m != "force") throw std::invalid_argument("ooc must be auto, off or force");
+    std::lock_guard<std::mutex> g(mu_);
+    eng_.ooc_mode = m;
+  }
+  size_t get_ooc_chunk_rows() const { return eng_.ooc_chunk_rows; }
+  void set_ooc_chunk_rows(size_t n) {
+    std::lock_guard<std::mutex> g(mu_);
+    eng_.ooc_chunk_rows = n;
+  }
+  // VRAM column budget in MB (0 = default). Lowering it emulates a smaller GPU.
+  double get_vram_budget_mb() const { return gpu_ ? gpu_->cache_budget_bytes() / 1048576.0 : 0.0; }
+  void set_vram_budget_mb(double mb) {
+    if (!gpu_) throw std::runtime_error("no CUDA device available");
+    std::lock_guard<std::mutex> g(mu_);
+    gpu_->set_cache_budget(static_cast<size_t>(mb * 1048576.0));
+  }
+
   std::string get_device() const { return eng_.device; }
   void set_device(const std::string& d) {
     PhaseDevices pd;
@@ -397,6 +416,9 @@ PYBIND11_MODULE(_warpdb, m) {
       .def("execute", &PyDatabase::execute, py::arg("sql"), py::arg("device") = "")
       .def("estimate", &PyDatabase::estimate)
       .def_property("device", &PyDatabase::get_device, &PyDatabase::set_device)
+      .def_property("ooc", &PyDatabase::get_ooc, &PyDatabase::set_ooc)
+      .def_property("ooc_chunk_rows", &PyDatabase::get_ooc_chunk_rows, &PyDatabase::set_ooc_chunk_rows)
+      .def_property("vram_budget_mb", &PyDatabase::get_vram_budget_mb, &PyDatabase::set_vram_budget_mb)
       .def_property_readonly("has_gpu", &PyDatabase::has_gpu)
       .def_property_readonly("gpu_name", &PyDatabase::gpu_name)
       .def_property("learn", &PyDatabase::get_learn, &PyDatabase::set_learn)
