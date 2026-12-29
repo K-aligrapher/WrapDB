@@ -54,8 +54,13 @@ constexpr double kResidentShare = 0.5;
 
 }  // namespace
 
+namespace {
+std::string ooc_unsupported(const PlannedQuery& pq);  // defined below
+}
+
 OocPlan Engine::plan_ooc(const PlannedQuery& pq, bool for_gpu) const {
   OocPlan op;
+  if (std::string why = ooc_unsupported(pq); !why.empty()) { op.why = why; return op; }
   op.cols = referenced_columns(pq);
   const int T = static_cast<int>(pq.tabs.size());
   std::vector<double> bytes(T, 0);
