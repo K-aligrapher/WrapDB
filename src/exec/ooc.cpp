@@ -456,4 +456,26 @@ PlannedQuery merge_query_agg(const PartialSpec& sp, const PlannedQuery& orig, co
 
 }  // namespace
 
+namespace {
+
+PlannedQuery merge_query_rows(const PartialSpec& sp, const PlannedQuery& orig, const std::shared_ptr<Table>& m) {
+  PlannedQuery f;
+  f.tabs = {m};
+  f.agg_mode = false;
+  f.sel = orig.sel;
+  Select& s = f.sel;
+  s.explain = false;
+  s.analyze = false;
+  s.distinct = false;
+  for (int i = 0; i < sp.nitems; ++i) {
+    s.items[i].alias = sp.names[i];
+    s.items[i].e = col_ref("__c" + std::to_string(i), i);
+  }
+  for (int j = 0; j < sp.norder; ++j) s.order_by[j].e = col_ref("__o" + std::to_string(j), sp.nitems + j);
+  f.push.resize(1);
+  return f;
+}
+
+}  // namespace
+
 }  // namespace warpdb
