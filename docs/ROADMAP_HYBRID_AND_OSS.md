@@ -1,6 +1,6 @@
 # WarpDB Roadmap: Hybrid Execution and Open-Source Readiness
 
-Status: **Phase 7 (A1, per-stage hybrid placement) is implemented** — see `docs/HYBRID_EVAL.md`. Everything else is still planned.
+Status: **Phase 7 (A1, per-stage hybrid placement) and A3 (larger-than-VRAM execution) are implemented** - see `docs/HYBRID_EVAL.md` and `docs/OUT_OF_CORE.md`. Everything else is still planned.
 
 Implementation note for A1: phases are scan / join(+residual) / tail rather than every individual stage, which keeps hand-offs
 to two cut points (a row-id relation per table after the scans, one joined relation after the joins). Single-table aggregates
