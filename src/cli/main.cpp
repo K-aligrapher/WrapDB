@@ -104,6 +104,8 @@ const char* HELP =
     "  .gpustats                                 GPU memory / column-cache statistics\n"
     "  .jit on|off|stats|minrows N               NVRTC pipeline fusion on the GPU (kernels are compiled once, then cached)\n"
     "  .dropcache                                evict resident GPU columns (next GPU query runs cold)\n"
+    "  .vram <MB>|default                        cap the VRAM column budget (emulates a smaller GPU)\n"
+    "  .ooc auto|off|force | .ooc rows N         out-of-core: stream the largest table through the GPU in chunks\n"
     "  .quit                                     exit\n"
     "SQL: SELECT ... FROM ... [JOIN ... ON ...] [WHERE] [GROUP BY] [HAVING] [ORDER BY] [LIMIT]; prefix with EXPLAIN to see the execution trace.\n";
 
@@ -184,6 +186,27 @@ bool run_command(Engine& eng, Settings& st, const std::string& line) {
     std::printf("column cache: %.1f / %.1f MB   allocator: %.1f MB in use, %.1f MB peak, %.1f MB reserved   uploaded total: %.1f MB\n",
                 m.cache_bytes / 1048576.0, m.cache_budget / 1048576.0, m.in_use / 1048576.0, m.peak / 1048576.0,
                 m.reserved / 1048576.0, m.uploaded_total / 1048576.0);
+    return true;
+  }
+  if (c == ".vram") {  // cap the VRAM column budget: emulates a smaller GPU, forces out-of-core execution at small scale
+    if (!g_gpu) throw Error("no CUDA device available");
+    if (a.size() > 1) {
+      if (a[1] == "default") g_gpu->set_cache_budget(0);
+      else g_gpu->set_cache_budget(static_cast<size_t>(std::stod(a[1]) * 1048576.0));
+    }
+    std::printf("VRAM column budget = %.1f MB\n", g_gpu->cache_budget_bytes() / 1048576.0);
+    return true;
+  }
+  if (c == ".ooc") {  // out-of-core (chunked streaming) execution
+    if (a.size() > 2 && a[1] == "rows") {
+      eng.ooc_chunk_rows = static_cast<size_t>(std::stoull(a[2]));
+    } else if (a.size() > 1 && (a[1] == "auto" || a[1] == "off" || a[1] == "force")) {
+      eng.ooc_mode = a[1];
+    } else if (a.size() > 1) {
+      throw Error("usage: .ooc auto|off|force | .ooc rows N   (N = 0: derive the chunk size from the VRAM budget)");
+    }
+    std::printf("out-of-core = %s, chunk rows = %s\n", eng.ooc_mode.c_str(),
+                eng.ooc_chunk_rows ? std::to_string(eng.ooc_chunk_rows).c_str() : "from the VRAM budget");
     return true;
   }
   if (c == ".help") { std::printf("%s", HELP); return true; }
