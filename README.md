@@ -139,6 +139,21 @@ warpdb> SELECT l_returnflag, sum(l_quantity) FROM lineitem GROUP BY l_returnflag
 .\run_dashboard.ps1           # opens http://localhost:8501
 ```
 
+### Data larger than VRAM
+
+Nothing to configure: when the columns a query reads exceed the GPU's column budget, WarpDB streams the largest table
+through the GPU in chunks and merges the partial results. To see it on a small dataset, shrink the budget:
+
+```python
+db = warpdb.connect()
+db.load_tpch(sf=1)
+db.vram_budget_mb = 75                 # pretend the GPU has 75 MB for columns
+res = db.sql("select l_returnflag, sum(l_quantity) from lineitem group by l_returnflag", device="gpu")
+res.chunks, res.chunk_rows, res.chunk_table   # (9, 1123474, 'lineitem'): streamed, same answer as the one-piece run
+```
+
+See [docs/OUT_OF_CORE.md](docs/OUT_OF_CORE.md) for how it works and its limits.
+
 ## 🧭 CLI reference
 
 | Command | What it does |
