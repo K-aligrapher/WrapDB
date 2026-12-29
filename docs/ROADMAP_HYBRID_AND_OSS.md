@@ -57,6 +57,13 @@ Split the rows of the driving table between CPU and GPU, run both at the same ti
 
 **Acceptance:** SF10 or larger runs on a 4-8 GB laptop GPU without out-of-memory errors.
 
+**Implemented (see `docs/OUT_OF_CORE.md`):** the largest table is streamed in row chunks, each chunk runs the normal GPU
+pipeline as a partial query, and the partials merge exactly on the CPU. The cost model prices the chunked plan and the
+optimizer will not plan a GPU stage whose columns cannot fit. Verified by shrinking the VRAM budget (all 31 differential
+queries match DuckDB at SF1 with a 150 MB budget). Not done yet: a measured SF10 run (needs more host RAM than the
+development machine has), overlapping chunk uploads with compute on CUDA streams, joins whose smaller side also exceeds
+VRAM (partitioned hash join), and combining streaming with hybrid placement.
+
 ### A4. Smarter VRAM residency
 
 - Replace the simple column cache policy with a cost-aware eviction (frequency x upload cost x size).
