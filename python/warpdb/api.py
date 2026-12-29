@@ -35,6 +35,21 @@ class Result:
         return self._raw.phase_devices
 
     @property
+    def chunks(self) -> int:
+        """Out-of-core runs: how many row chunks the largest table was streamed in (0 = ran in one piece)."""
+        return self._raw.chunks
+
+    @property
+    def chunk_rows(self) -> int:
+        """Out-of-core runs: rows per chunk (0 otherwise)."""
+        return self._raw.chunk_rows
+
+    @property
+    def chunk_table(self) -> str:
+        """Out-of-core runs: the table that was streamed ('' otherwise)."""
+        return self._raw.chunk_table
+
+    @property
     def nrows(self) -> int:
         return self._raw.nrows
 
