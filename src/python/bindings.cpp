@@ -51,6 +51,8 @@ py::dict estimate_to_dict(const PlacementEstimate& e) {
   d["cpu_ms"] = e.cpu_ms;
   d["gpu_ms"] = e.gpu_ms;
   d["gpu_feasible"] = e.gpu_feasible;
+  d["ooc_chunks"] = e.ooc_chunks;
+  d["ooc_ms"] = e.ooc_ms;
   d["gpu_reason"] = e.gpu_reason;
   d["choice"] = e.choice;
   d["has_hybrid"] = e.has_hybrid;
