@@ -93,6 +93,13 @@ class Engine {
   // Hybrid execution: each phase (scan, join, tail) on its own device, with row-id hand-offs in between.
   QueryResult execute_hybrid(PlannedQuery& pq, const PhaseDevices& dev);
 
+  // Out-of-core execution: when the columns a query reads do not fit in VRAM, the largest table is streamed through
+  // the GPU in row chunks and the partial results are merged exactly (see exec/ooc.cpp).
+  std::string ooc_mode = "auto";   // "auto" = only when the working set exceeds VRAM | "off" | "force"
+  size_t ooc_chunk_rows = 0;       // 0 = derive the chunk size from the VRAM budget
+  OocPlan plan_ooc(const PlannedQuery& pq, bool for_gpu = true) const;
+  QueryResult execute_chunked(PlannedQuery& pq, const std::string& chunk_device, const OocPlan& op);
+
   void set_gpu_backend(std::shared_ptr<Backend> b) { gpu_ = std::move(b); }
   bool has_gpu() const { return gpu_ != nullptr; }
   Backend* gpu_backend() const { return gpu_.get(); }
