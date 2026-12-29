@@ -37,4 +37,57 @@ std::vector<std::vector<int>> referenced_columns(const PlannedQuery& pq) {
   return out;
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// Planning: which table to stream, and how many rows fit per chunk
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+// Share of the VRAM column budget one chunk may occupy. The rest of VRAM is working memory for the chunk's join
+// outputs, hash tables, sort buffers and result columns, which are a multiple of the chunk's input size.
+constexpr double kChunkShare = 0.4;
+// The other tables stay resident for the whole query; if they need more than this share, chunking one table does
+// not help and the query is left to the CPU.
+constexpr double kResidentShare = 0.5;
+
+}  // namespace
+
+OocPlan Engine::plan_ooc(const PlannedQuery& pq, bool for_gpu) const {
+  OocPlan op;
+  op.cols = referenced_columns(pq);
+  const int T = static_cast<int>(pq.tabs.size());
+  std::vector<double> bytes(T, 0);
+  for (int t = 0; t < T; ++t) {
+    for (int c : op.cols[t]) bytes[t] += static_cast<double>(device_bytes(*pq.tabs[t]->cols[c]));
+    op.total_bytes += bytes[t];
+  }
+  if (T == 0) { op.why = "no tables"; return op; }
+  op.drive = static_cast<int>(std::max_element(bytes.begin(), bytes.end()) - bytes.begin());
+  op.drive_bytes = bytes[op.drive];
+  op.resident_bytes = op.total_bytes - op.drive_bytes;
+  op.drive_rows = pq.tabs[op.drive]->nrows;
+
+  const double budget = for_gpu && gpu_ ? static_cast<double>(gpu_->cache_budget_bytes()) : 0;  // 0 = unbounded (CPU)
+  op.needed = budget > 0 && op.total_bytes > budget;
+  if (for_gpu && !gpu_) { op.why = "no GPU backend"; return op; }
+  if (op.drive_rows == 0) { op.why = "the streamed table is empty"; return op; }
+  if (budget > 0 && op.resident_bytes > kResidentShare * budget) {
+    op.why = "the tables other than " + pq.tabs[op.drive]->name + " need " +
+             std::to_string(static_cast<long long>(op.resident_bytes / 1e6)) + " MB, over half of the " +
+             std::to_string(static_cast<long long>(budget / 1e6)) + " MB VRAM budget";
+    return op;
+  }
+
+  size_t rows = ooc_chunk_rows;
+  if (rows == 0) {
+    if (budget <= 0) { op.why = "no VRAM budget to derive a chunk size from"; return op; }
+    const double per_row = std::max(op.drive_bytes / static_cast<double>(op.drive_rows), 1.0);
+    rows = static_cast<size_t>(std::max(1.0, std::floor((budget - op.resident_bytes) * kChunkShare / per_row)));
+  }
+  op.chunk_rows = std::min(rows, op.drive_rows);
+  op.chunks = static_cast<int>((op.drive_rows + op.chunk_rows - 1) / op.chunk_rows);
+  op.ok = true;
+  return op;
+}
+
 }  // namespace warpdb
