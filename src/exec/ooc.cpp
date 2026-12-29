@@ -552,12 +552,22 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
     PlannedQuery cq = sp.pq;
     cq.tabs[op.drive] = chunk;
     Timer tc;
-    QueryResult r = chunk_device == "gpu" ? gpu_->execute(*this, cq) : execute_cpu(cq);
-    if (chunk_device == "gpu") {  // the chunk's columns are dead: release their VRAM before the next one arrives
+    // The chunk's columns are dead once it has run (or failed): release their VRAM before anything else happens.
+    auto release = [&] {
+      if (chunk_device != "gpu") return;
       std::vector<uint64_t> uids;
       for (int c : op.cols[op.drive]) uids.push_back(chunk->cols[c]->uid);
       gpu_->forget_columns(uids);
+    };
+    QueryResult r;
+    try {
+      r = chunk_device == "gpu" ? gpu_->execute(*this, cq) : execute_cpu(cq);
+    } catch (...) {
+      release();
+      forget_ndv(chunk);
+      throw;
     }
+    release();
     forget_ndv(chunk);
     out.trace.push_back("chunk " + std::to_string(k + 1) + "/" + std::to_string(op.chunks) + ": " +
                         std::to_string(chunk->nrows) + " rows -> " + std::to_string(r.nrows) + " partial rows (" +
