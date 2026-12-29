@@ -369,12 +369,25 @@ std::shared_ptr<Column> concat_column(const std::vector<QueryResult>& parts, siz
       for (auto& p : parts)
         for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(p.cols[j]->b[i] ? 1 : 0);
       break;
-    case Value::S:
-      c->type = Type::VARCHAR;
-      c->dict = first.dict->dict;  // every chunk's codes refer to copies of the same dictionary
+    case Value::S: {
+      // Every chunk's codes refer to copies of the same sorted dictionary, which can be far larger than the partial
+      // result (150,000 customer comments for 45,000 rows). Keep only the entries in use, in their original order, so
+      // code order still equals string order and the CPU merge does not copy the whole dictionary.
+      const std::vector<std::string>& full = first.dict->dict;
+      std::vector<int32_t> dense(full.size(), -1);
       for (auto& p : parts)
-        for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(static_cast<int32_t>(p.cols[j]->i[i]));
+        for (size_t i = 0; i < p.nrows; ++i) dense[static_cast<size_t>(p.cols[j]->i[i])] = 0;
+      int32_t next = 0;
+      for (size_t code = 0; code < full.size(); ++code)
+        if (dense[code] == 0) {
+          dense[code] = next++;
+          c->dict.push_back(full[code]);
+        }
+      c->type = Type::VARCHAR;
+      for (auto& p : parts)
+        for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(dense[static_cast<size_t>(p.cols[j]->i[i])]);
       break;
+    }
     default: throw Error("out-of-core: a result column of this kind cannot be merged");
   }
   return c;
