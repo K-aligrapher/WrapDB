@@ -295,4 +295,42 @@ PartialSpec build_partial_agg(const PlannedQuery& pq) {
 
 }  // namespace
 
+namespace {
+
+// Per-chunk query of a non-aggregate query: the select items plus the ORDER BY expressions as hidden columns. A
+// chunk's own top-`limit` rows always contain its share of the global top-`limit`, so ORDER BY / LIMIT stay in the
+// per-chunk query and are applied again after the merge.
+PartialSpec build_partial_rows(const PlannedQuery& pq) {
+  PartialSpec sp;
+  sp.agg = false;
+  sp.pq = pq;
+  Select& s = sp.pq.sel;
+  sp.nitems = static_cast<int>(pq.sel.items.size());
+  sp.norder = static_cast<int>(pq.sel.order_by.size());
+  for (auto& it : pq.sel.items) sp.names.push_back(output_name(it));
+
+  std::vector<SelectItem> items;
+  for (int i = 0; i < sp.nitems; ++i) {
+    SelectItem it = pq.sel.items[i];
+    it.alias = "__c" + std::to_string(i);
+    items.push_back(it);
+  }
+  for (int j = 0; j < sp.norder; ++j) {
+    SelectItem it;
+    it.e = pq.sel.order_by[j].e;
+    it.alias = "__o" + std::to_string(j);
+    it.text = it.e->str();
+    items.push_back(it);
+  }
+  s.items = items;
+  s.explain = false;
+  s.analyze = false;
+  s.distinct = false;
+  return sp;
+}
+
+PartialSpec build_partial(const PlannedQuery& pq) { return pq.agg_mode ? build_partial_agg(pq) : build_partial_rows(pq); }
+
+}  // namespace
+
 }  // namespace warpdb
