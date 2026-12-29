@@ -65,3 +65,25 @@ def test_tables_ledger_hides_tiny_tables_and_groups_digits():
 def test_decision_stamp_carries_the_choice_class_and_label():
     out = widgets.decision_html("hybrid", "best mixed plan")
     assert 'class="decision hybrid"' in out and "OPTIMIZER DECISION" in out and ">HYBRID<" in out
+
+
+def test_ooc_note_is_empty_when_nothing_was_streamed():
+    assert widgets.ooc_html(0, 0, "lineitem", 6001215) == ""
+
+
+def test_ooc_note_draws_one_tick_per_chunk_and_names_the_table():
+    root = ET.fromstring(widgets.ooc_html(5, 1_200_000, "lineitem", 6_001_215))
+    assert len(root.findall(".//{*}i")) == 5
+    text = "".join(root.itertext())
+    assert "Streamed in 5 chunks" in text and "6,001,215 rows" in text and "1,200,000 rows at a time" in text
+
+
+def test_ooc_note_caps_the_strip_and_counts_the_rest():
+    root = ET.fromstring(widgets.ooc_html(120, 50_000, "lineitem", 6_000_000))
+    assert len(root.findall(".//{*}i")) == 48
+    assert "+72" in "".join(root.itertext())
+
+
+def test_ooc_note_escapes_the_table_name_and_uses_the_singular():
+    out = widgets.ooc_html(1, 10, "<b>", 10)
+    assert "&lt;b&gt;" in out and "Streamed in 1 chunk." in out
