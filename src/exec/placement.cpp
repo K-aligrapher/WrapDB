@@ -341,6 +341,7 @@ PlacementEstimate Engine::estimate_placement(PlannedQuery& pq) {
   std::string why;
   if (est.choice == "hybrid") why = " (" + fmt("%.1f", std::min(est.cpu_ms, est.gpu_feasible ? est.gpu_ms : est.cpu_ms) / std::max(est.hybrid_ms, 1e-9)) + "x faster than the best single device)";
   else if (!est.gpu_feasible) why = " (GPU not feasible: " + est.gpu_reason + ")";
+  else if (est.choice == "gpu" && est.ooc_chunks > 0) why = " (out-of-core, " + fmt("%.1f", est.cpu_ms / std::max(est.gpu_ms, 1e-9)) + "x faster than CPU)";
   else if (est.choice == "gpu") why = " (" + fmt("%.1f", est.cpu_ms / std::max(est.gpu_ms, 1e-9)) + "x faster than CPU)";
   else why = " (" + fmt("%.1f", est.gpu_ms / std::max(est.cpu_ms, 1e-9)) + "x faster than GPU" +
              (est.cols_cold ? ", including PCIe upload" : "") + ")";
