@@ -118,6 +118,12 @@ def main():
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf8") as f:
         f.write("# Placement optimizer evaluation\n\n")
+        if args.vram:
+            f.write(f"**VRAM column budget capped at {args.vram:g} MB.** Queries whose columns exceed it run on the GPU by "
+                    f"streaming the largest table in chunks (docs/OUT_OF_CORE.md), so *GPU ms* below is the chunked time and "
+                    f"the optimizer prices that plan against the CPU."
+                    + (f" Excluded, because the forced GPU run was impossible (the other tables need over half the budget): "
+                       f"{', '.join(sorted(set(skipped)))}." if skipped else "") + "\n\n")
         f.write("Oracle = faster of forced-CPU and forced-GPU for the same query in the same state. "
                 "*warm* = columns already resident in VRAM, *cold* = VRAM column cache emptied before every run "
                 "(GPU pays the PCIe upload). All times are client-side wall-clock milliseconds, median of several runs.\n\n")
