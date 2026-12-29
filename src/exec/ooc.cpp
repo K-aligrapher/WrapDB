@@ -333,4 +333,46 @@ PartialSpec build_partial(const PlannedQuery& pq) { return pq.agg_mode ? build_p
 
 }  // namespace
 
+// ---------------------------------------------------------------------------------------------------------------
+// Merge
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+// Column j of every chunk result, stacked. Chunk results are tiny next to the data, so they are merged on the CPU.
+std::shared_ptr<Column> concat_column(const std::vector<QueryResult>& parts, size_t j) {
+  auto c = std::make_shared<Column>();
+  const Value& first = *parts.front().cols[j];
+  switch (first.kind) {
+    case Value::F:
+      c->type = Type::FLOAT64;
+      for (auto& p : parts) c->f64.insert(c->f64.end(), p.cols[j]->f.begin(), p.cols[j]->f.begin() + p.nrows);
+      break;
+    case Value::I:
+      if (first.is_date) {
+        c->type = Type::DATE;
+        for (auto& p : parts)
+          for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(static_cast<int32_t>(p.cols[j]->i[i]));
+      } else {
+        c->type = Type::INT64;
+        for (auto& p : parts) c->i64.insert(c->i64.end(), p.cols[j]->i.begin(), p.cols[j]->i.begin() + p.nrows);
+      }
+      break;
+    case Value::B:
+      c->type = Type::INT32;
+      for (auto& p : parts)
+        for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(p.cols[j]->b[i] ? 1 : 0);
+      break;
+    case Value::S:
+      c->type = Type::VARCHAR;
+      c->dict = first.dict->dict;  // every chunk's codes refer to copies of the same dictionary
+      for (auto& p : parts)
+        for (size_t i = 0; i < p.nrows; ++i) c->i32.push_back(static_cast<int32_t>(p.cols[j]->i[i]));
+      break;
+    default: throw Error("out-of-core: a result column of this kind cannot be merged");
+  }
+  return c;
+}
+
+}  // namespace
+
 }  // namespace warpdb
