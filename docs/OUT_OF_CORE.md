@@ -79,8 +79,10 @@ the staged path reaches about 6 GB/s, which cut the per-chunk time 3x. All cold 
 
 [docs/BENCHMARKS_OOC.md](BENCHMARKS_OOC.md): TPC-H SF1 with the VRAM budget shrunk from 4.2 GB to 60 MB on an RTX 5050
 Laptop GPU. Every answer matches the CPU engine. When the data stops fitting, a query pays for re-uploading the streamed
-table: Q6 goes from 1 ms to about 55-60 ms, still 2-3x faster than the CPU engine and about 5x slower than DuckDB. Q10
-(1.5 million groups) gains least, because merging its large partial results on the CPU dominates.
+table: Q6 goes from about 1 ms to 55-70 ms, still about 2.5x faster than the CPU engine and about 5x slower than
+DuckDB. Once streaming, the other queries run 2-4x faster than the CPU engine. Q10 gains least (about 1.9x): its
+partial results are about 45,000 rows with seven group keys, four of them strings, and merging them on the CPU takes
+roughly 65 of its 150 ms. The timings vary by a few tens of percent from run to run on a laptop.
 
 ## Honest limits
 
