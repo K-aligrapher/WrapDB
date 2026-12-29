@@ -155,6 +155,33 @@ class Database:
         self._db.device = d
 
     @property
+    def ooc(self) -> str:
+        """Out-of-core mode: 'auto' (stream only when the working set exceeds VRAM), 'off' or 'force'."""
+        return self._db.ooc
+
+    @ooc.setter
+    def ooc(self, mode: str) -> None:
+        self._db.ooc = mode
+
+    @property
+    def ooc_chunk_rows(self) -> int:
+        """Rows per chunk when streaming (0 = derived from the VRAM budget)."""
+        return self._db.ooc_chunk_rows
+
+    @ooc_chunk_rows.setter
+    def ooc_chunk_rows(self, n: int) -> None:
+        self._db.ooc_chunk_rows = int(n)
+
+    @property
+    def vram_budget_mb(self) -> float:
+        """VRAM available for resident columns. Assign a smaller value to emulate a smaller GPU; 0 restores the default."""
+        return self._db.vram_budget_mb
+
+    @vram_budget_mb.setter
+    def vram_budget_mb(self, mb: float) -> None:
+        self._db.vram_budget_mb = float(mb)
+
+    @property
     def has_gpu(self) -> bool:
         return self._db.has_gpu
 
