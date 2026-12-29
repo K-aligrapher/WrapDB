@@ -141,6 +141,66 @@ class GpuVec {
   size_t n_ = 0;
 };
 
+// Host -> device copies of pageable memory run at a fraction of the PCIe rate (the driver stages them in small pieces).
+// This uploader stages them itself in two pinned buffers: while the DMA engine sends segment i from one buffer, the CPU
+// fills the other with segment i+1, so the copy approaches the slower of memcpy and PCIe instead of their sum.
+class PinnedUploader {
+ public:
+  static PinnedUploader& instance() {
+    static PinnedUploader* u = new PinnedUploader();  // leaked on purpose, like GpuAllocator
+    return *u;
+  }
+  uint64_t calls() const { return calls_; }
+
+  void upload(void* dst, const void* src, size_t bytes) {
+    std::lock_guard<std::mutex> g(mu_);
+    if (bytes < kMinBytes || !ready_locked()) {
+      WDB_CUDA_CHECK(cudaMemcpy(dst, src, bytes, cudaMemcpyHostToDevice));
+      return;
+    }
+    ++calls_;
+    const char* s = static_cast<const char*>(src);
+    char* d = static_cast<char*>(dst);
+    int cur = 0;
+    for (size_t off = 0; off < bytes; off += kSegment, cur ^= 1) {
+      const size_t n = std::min(kSegment, bytes - off);
+      if (busy_[cur]) WDB_CUDA_CHECK(cudaEventSynchronize(done_[cur]));  // the DMA from this buffer has finished
+      std::memcpy(buf_[cur], s + off, n);
+      WDB_CUDA_CHECK(cudaMemcpyAsync(d + off, buf_[cur], n, cudaMemcpyHostToDevice, stream_));
+      WDB_CUDA_CHECK(cudaEventRecord(done_[cur], stream_));
+      busy_[cur] = true;
+    }
+    WDB_CUDA_CHECK(cudaStreamSynchronize(stream_));
+    busy_[0] = busy_[1] = false;
+  }
+
+ private:
+  static constexpr size_t kMinBytes = size_t(1) << 20;   // smaller copies are not worth the staging
+  static constexpr size_t kSegment = size_t(8) << 20;
+  PinnedUploader() = default;
+
+  bool ready_locked() {
+    if (state_ == 1) return true;
+    if (state_ == -1) return false;
+    bool ok = cudaStreamCreateWithFlags(&stream_, cudaStreamNonBlocking) == cudaSuccess;
+    for (int i = 0; ok && i < 2; ++i) {
+      ok = cudaHostAlloc(&buf_[i], kSegment, cudaHostAllocDefault) == cudaSuccess &&
+           cudaEventCreateWithFlags(&done_[i], cudaEventDisableTiming) == cudaSuccess;
+    }
+    if (!ok) cudaGetLastError();  // pinned memory unavailable: keep using plain cudaMemcpy
+    state_ = ok ? 1 : -1;
+    return ok;
+  }
+
+  std::mutex mu_;
+  int state_ = 0;  // 0 = not initialised, 1 = ready, -1 = unavailable
+  cudaStream_t stream_ = nullptr;
+  void* buf_[2] = {nullptr, nullptr};
+  cudaEvent_t done_[2] = {nullptr, nullptr};
+  bool busy_[2] = {false, false};
+  uint64_t calls_ = 0;
+};
+
 // Resident copies of base-table columns in their native (narrow) layout.
 class ColumnCache {
  public:
