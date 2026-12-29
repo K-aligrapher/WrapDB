@@ -183,7 +183,12 @@ In Python, `db.sql(q, device="hybrid:gpu,cpu,gpu")` forces a placement for one q
   better, 3-5x faster than flags+scan+scatter), stable onesweep-style radix sort (0.65-0.86x of CUB), lock-free
   open-addressing hash table (7-10x faster than sort-based distinct counting). Sources are in `src/gpu/prims/`.
 - **Memory.** A caching GPU allocator and a VRAM column cache keep hot columns resident, so repeat queries skip the
-  upload.
+  upload. Cold uploads are staged through double-buffered pinned memory (about 6 GB/s instead of 1.6 GB/s from pageable
+  memory on the development laptop).
+- **Out-of-core.** If the columns a query reads exceed the VRAM budget, `Engine::plan_ooc` picks the largest table and a
+  chunk size, each chunk runs through the normal GPU pipeline as a partial query (aggregates are decomposed, e.g.
+  `avg` into `sum` and `count`), and a final CPU query merges the partials exactly. In `auto` placement the optimizer
+  prices this chunked plan against the CPU. Try it without a huge dataset: `.vram 75` then run any query.
 
 The full design is in [docs/PRD.md](docs/PRD.md).
 
