@@ -722,8 +722,26 @@ QueryResult Engine::execute(const std::string& sql) {
   }
   if ((dev == "gpu" || dev == "hybrid") && !gpu_) throw Error("no GPU backend available");
 
+  // ---- out-of-core: stream the largest table when the working set does not fit in VRAM ----
+  OocPlan oop;
+  std::string chunk_dev;
+  if (ooc_mode == "force" && dev != "hybrid") {
+    chunk_dev = dev == "cpu" ? "cpu" : "gpu";
+    oop = plan_ooc(pq, chunk_dev == "gpu");
+    if (!oop.ok) throw Error("out-of-core execution is not possible: " + oop.why);
+  } else if (ooc_mode == "auto" && dev == "gpu") {
+    oop = plan_ooc(pq, true);
+    if (oop.needed) {
+      if (!oop.ok) throw Error("the query does not fit in VRAM and cannot be streamed: " + oop.why);
+      chunk_dev = "gpu";
+    }
+  }
+
   PhaseDevices phases = hybrid_fixed ? forced : est.hybrid_dev;
-  QueryResult r = dev == "hybrid" ? execute_hybrid(pq, phases) : dev == "gpu" ? gpu_->execute(*this, pq) : execute_cpu(pq);
+  QueryResult r = !chunk_dev.empty() ? execute_chunked(pq, chunk_dev, oop)
+                  : dev == "hybrid"  ? execute_hybrid(pq, phases)
+                  : dev == "gpu"     ? gpu_->execute(*this, pq)
+                                     : execute_cpu(pq);
   r.explain = pq.sel.explain;
   r.device_used = dev;
   if (learn)
