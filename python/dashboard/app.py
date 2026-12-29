@@ -90,6 +90,19 @@ elif db.has_gpu and st.sidebar.button("Re-calibrate"):
         db.calibrate()
     st.rerun()
 
+if db.has_gpu:
+    with st.sidebar.expander("Out-of-core"):
+        full = int(db.default_vram_mb)
+        cap = st.slider("VRAM for columns (MB)", 32, full, full, step=16, key="vram_mb",
+                        help="Lower it to emulate a GPU with less memory.")
+        mode = st.selectbox("Streaming", ["auto", "off", "force"], key="ooc_mode",
+                            help="auto: stream the largest table in chunks only when the columns do not fit in VRAM. "
+                                 "force: always stream. off: never.")
+        st.caption("When the columns a query reads exceed this budget, the largest table is streamed through the GPU "
+                   "in chunks and the partial results are merged exactly.")
+    db.vram_budget_mb = 0 if cap >= full else cap
+    db.ooc = mode
+
 hist = st.session_state.get("history", [])
 st.sidebar.metric("Queries this session", len(hist))
 
