@@ -424,4 +424,36 @@ ExprP rewrite_for_merge(const ExprP& e, const PartialSpec& sp) {
 
 }  // namespace
 
+namespace {
+
+// The query that turns the stacked partial rows into the final answer. Groups that no row fed (a chunk whose filter
+// removed everything) are dropped through the hidden count(*), except when the whole input was empty.
+PlannedQuery merge_query_agg(const PartialSpec& sp, const PlannedQuery& orig, const std::shared_ptr<Table>& m,
+                             bool all_empty) {
+  PlannedQuery f;
+  f.tabs = {m};
+  f.agg_mode = true;
+  f.sel = orig.sel;
+  Select& s = f.sel;
+  s.explain = false;
+  s.analyze = false;
+  s.distinct = false;
+  for (size_t i = 0; i < s.items.size(); ++i) {
+    s.items[i].alias = sp.names[i];
+    s.items[i].e = rewrite_for_merge(orig.sel.items[i].e, sp);
+  }
+  s.group_by.clear();
+  for (int i = 0; i < sp.nkeys; ++i) s.group_by.push_back(col_ref("__k" + std::to_string(i), i));
+  if (orig.sel.having) s.having = rewrite_for_merge(orig.sel.having, sp);
+  for (size_t i = 0; i < s.order_by.size(); ++i) s.order_by[i].e = rewrite_for_merge(orig.sel.order_by[i].e, sp);
+  for (auto& it : s.items) gather_aggs(it.e, f.aggs);
+  if (s.having) gather_aggs(s.having, f.aggs);
+  for (auto& o : s.order_by) gather_aggs(o.e, f.aggs);
+  f.push.resize(1);
+  if (sp.nkeys == 0 && !all_empty) f.push[0].push_back(bin_of(">", col_ref("__n", sp.n_col), int_lit(0)));
+  return f;
+}
+
+}  // namespace
+
 }  // namespace warpdb
