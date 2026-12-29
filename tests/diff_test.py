@@ -204,6 +204,13 @@ def main():
             w.run(".jit off")
         print(f"device = {args.device} (each query runs twice; the second, warm run is timed)\n")
 
+    if args.vram:
+        print("  " + w.run(f".vram {args.vram}")[0].strip())
+    if args.ooc_rows:
+        w.run(".ooc force")
+        print("  " + w.run(f".ooc rows {args.ooc_rows}")[0].strip())
+        print()
+
     failed = 0
     ran = 0
     print(f"{'query':<22}{'result':<8}{'rows':>8}{'warpdb ms':>12}{'duckdb ms':>12}")
