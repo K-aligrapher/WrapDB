@@ -328,6 +328,9 @@ PlacementEstimate Engine::estimate_placement(PlannedQuery& pq) {
   L.push_back(b);
   std::snprintf(b, sizeof b, "  %-22s %-28s %10.3f %10.3f", "TOTAL", "", est.cpu_ms, est.gpu_ms);
   L.push_back(b);
+  if (est.ooc_chunks > 0)
+    L.push_back("    (out-of-core: the working set exceeds VRAM, so the GPU plan streams the largest table in " +
+                std::to_string(est.ooc_chunks) + " chunks; GPU ms includes re-uploading it and merging the partials)");
   if (est.has_hybrid) {
     std::snprintf(b, sizeof b, "  %-22s %-28s %10s %10.3f", "HYBRID (best mix)",
                   ("scan=" + est.hybrid_dev[0] + " join=" + est.hybrid_dev[1] + " tail=" + est.hybrid_dev[2]).c_str(), "-",
