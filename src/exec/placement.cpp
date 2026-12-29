@@ -177,6 +177,54 @@ PlacementEstimate Engine::estimate_placement(PlannedQuery& pq) {
     est.gpu_ms += st.gpu_ms;
   }
   est.gpu_ms += est.upload_ms;
+
+  // ---- out-of-core: the working set exceeds VRAM, but the largest table can be streamed through it in chunks ----
+  // Cost: the stage work is the same, every chunk pays the fixed per-stage overhead again, and the streamed table is
+  // uploaded in full on every query (chunk columns are never cached) next to the other tables' cold columns.
+  if (gpu_ && !est.gpu_feasible && ooc_mode != "off") {
+    OocPlan op = plan_ooc(pq, true);
+    if (op.ok) {
+      double fixed = 0, work_ms = 0, groups = 1;
+      for (auto& e : est.stages) {
+        StageStat zero = e.stat;
+        zero.rows_in = zero.rows_aux = zero.rows_out = 0;
+        zero.gpu = true;
+        fixed += cost.predict(zero);
+        work_ms += e.gpu_ms;
+        if (e.stat.op == StageOp::Aggregate) groups = std::max(1.0, e.stat.rows_out);
+      }
+      double cold_other = 0;
+      for (int t = 0; t < T; ++t) {
+        if (t == op.drive) continue;
+        for (int c : op.cols[t]) {
+          const Column& col = *pq.tabs[t]->cols[c];
+          if (!gpu_->column_resident(col)) cold_other += static_cast<double>(device_bytes(col));
+        }
+      }
+      StageStat up;
+      up.op = StageOp::Upload;
+      up.gpu = true;
+      up.rows_in = (op.drive_bytes + cold_other) / 1e6;
+      double merge_ms = 0;
+      if (pq.agg_mode) {
+        StageStat mg;
+        mg.op = StageOp::Aggregate;
+        mg.gpu = false;
+        mg.rows_in = std::min(op.chunks * groups, static_cast<double>(op.drive_rows));
+        mg.rows_out = groups;
+        mg.k1 = static_cast<int>(s.group_by.size());
+        mg.k2 = static_cast<int>(pq.aggs.size());
+        merge_ms = cost.predict(mg);
+      }
+      est.ooc_chunks = op.chunks;
+      est.ooc_ms = work_ms + fixed * (op.chunks - 1) + cost.predict(up) + merge_ms;
+      est.upload_mb = up.rows_in;
+      est.upload_ms = cost.predict(up);
+      est.gpu_ms = est.ooc_ms;
+      est.gpu_feasible = true;
+      est.gpu_reason.clear();
+    }
+  }
   est.choice = (est.gpu_feasible && est.gpu_ms < est.cpu_ms) ? "gpu" : "cpu";
 
   // ---- hybrid: scan / join / tail may each run on a different device ----
