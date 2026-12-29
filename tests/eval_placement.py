@@ -71,19 +71,27 @@ def main():
     duck.execute("INSTALL tpch")
     duck.execute("LOAD tpch")
     records = []  # (sf, state, query, cpu, gpu, auto, chose)
+    skipped = []  # queries the forced-GPU run could not execute under the VRAM cap
     for sf in args.sf:
         ddir = ensure_data(duck, sf)
         runs = args.runs if sf <= 0.1 else max(3, args.runs - 2)
         w = dt.Warp(args.exe)
         for t in dt.TABLES:
             w.run(f".load {t} {os.path.join(ddir, t + '.csv')}")
+        if args.vram:
+            w.run(f".vram {args.vram}")
         w.run(".device auto")
         w.query("select count(*) from region")  # triggers (or loads) calibration + GPU warm-up outside the timings
         for state in ("warm", "cold"):
             for name, sql in QUERIES.items():
                 sql1 = sql.strip().rstrip(";")
                 cpu, _ = timed(w, sql1, "cpu", state == "cold", runs)
-                gpu, _ = timed(w, sql1, "gpu", state == "cold", runs)
+                try:
+                    gpu, _ = timed(w, sql1, "gpu", state == "cold", runs)
+                except RuntimeError as e:  # e.g. the other tables do not fit next to a streamed one
+                    skipped.append(name)
+                    print(f"sf{sf:<5g} {state:<4} {name:<18} skipped: forced GPU is not possible ({e})", flush=True)
+                    continue
                 auto, chose = timed(w, sql1, "auto", state == "cold", runs)
                 records.append((sf, state, name, cpu, gpu, auto, chose))
                 oracle = min(cpu, gpu)
