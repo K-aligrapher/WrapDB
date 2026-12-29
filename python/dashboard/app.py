@@ -128,6 +128,9 @@ with tab_q:
         m3.metric("Rows", f"{res.nrows:,}")
         fused = any("jit-fused" in t for t in res.trace)
         m4.metric("JIT-fused kernels", "yes" if fused else "no")
+        if res.chunks:
+            big = next((t for t in tabs_info if t["name"] == res.chunk_table), {"rows": 0})
+            st.markdown(ooc_html(res.chunks, res.chunk_rows, res.chunk_table, big["rows"]), unsafe_allow_html=True)
         if res.device in ("cpu", "gpu"):
             st.markdown(pipeline_svg(",".join([res.device] * 3)), unsafe_allow_html=True)
         elif res.device == "hybrid" and res.phase_devices:
