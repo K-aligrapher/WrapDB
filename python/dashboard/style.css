@@ -531,3 +531,19 @@ textarea {
   border-color: var(--hybrid);
   color: var(--hybrid);
 }
+.wdb-ooc {
+  margin: .6rem 0 1rem;
+  padding: .7rem 1rem .8rem;
+  border: 1px solid var(--rule-strong);
+  border-left: 4px solid var(--gpu);
+  background: var(--paper-2);
+}
+.wdb-ooc p {
+  margin: .5rem 0 0;
+  font-size: .88rem;
+  color: var(--ink-2);
+}
+.wdb-ooc code {
+  background: var(--paper-3);
+  padding: 0 .25rem;
+}
