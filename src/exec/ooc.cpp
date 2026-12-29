@@ -392,4 +392,36 @@ std::shared_ptr<Table> merge_table(const std::vector<QueryResult>& parts) {
 
 }  // namespace
 
+namespace {
+
+// The merge-side form of an aggregate: sums add, counts are summed, min/max re-apply, avg = total sum / total count.
+ExprP merge_agg(const PartialSpec& sp, const Expr& a) {
+  for (size_t j = 0; j < sp.orig_aggs.size(); ++j) {
+    if (sp.orig_aggs[j]->str() != a.str()) continue;
+    const AggPart& p = sp.parts[j];
+    const std::string nm = std::to_string(j);
+    if (p.fn == "avg") {
+      ExprP s = agg_of("sum", {col_ref("__s" + nm, p.a)});
+      ExprP c = agg_of("sum", {col_ref("__c" + nm, p.b)});
+      return bin_of("/", bin_of("*", float_lit(1.0), s), c);  // 1.0 * forces floating-point division
+    }
+    ExprP c = col_ref("__a" + nm, p.a);
+    return agg_of(p.fn == "count" ? "sum" : p.fn, {c});
+  }
+  throw Error("out-of-core: internal error, aggregate has no partial");
+}
+
+ExprP rewrite_for_merge(const ExprP& e, const PartialSpec& sp) {
+  for (int i = 0; i < sp.nkeys; ++i)
+    if (e->str() == sp.keys[i]->str()) return col_ref("__k" + std::to_string(i), i);
+  if (e->kind == Expr::Agg) return merge_agg(sp, *e);
+  if (e->kind == Expr::Col) throw Error("out-of-core: column " + e->name + " is neither grouped nor aggregated");
+  if (e->args.empty()) return e;  // literals
+  std::vector<ExprP> args;
+  for (auto& a : e->args) args.push_back(rewrite_for_merge(a, sp));
+  return rebuilt(*e, std::move(args));
+}
+
+}  // namespace
+
 }  // namespace warpdb
