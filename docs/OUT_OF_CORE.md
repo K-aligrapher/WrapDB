@@ -17,14 +17,16 @@ and merges the partial results exactly. The answer is identical to the one-piece
 The VRAM column budget is 60% of the free VRAM at start-up. It can be lowered to emulate a smaller GPU.
 
 ```text
-warpdb> .vram 75              -- pretend the GPU has 75 MB for columns
+warpdb> .vram 40              -- pretend the GPU has 40 MB for columns (this query reads 72 MB)
 warpdb> .device gpu
 warpdb> EXPLAIN ANALYZE SELECT l_returnflag, sum(l_quantity) FROM lineitem GROUP BY l_returnflag;
 execution (gpu):
-  out-of-core: streaming lineitem (6001215 rows, 168 MB referenced) in 9 chunks of 1123474 rows on the gpu; ...
-  chunk 1/9: 1123474 rows -> 4 partial rows (14.55 ms on the gpu, waited 8.95 ms for the copy)
+  out-of-core: streaming lineitem (6001215 rows, 72 MB referenced) in 5 chunks of 1398101 rows on the gpu; 0 MB of other tables stay resident
+  chunk 1/5: 1398101 rows -> 3 partial rows (11.83 ms on the gpu, waited 3.17 ms for the copy)
+  chunk 2/5: 1398101 rows -> 3 partial rows (5.60 ms on the gpu, waited 0.01 ms for the copy)
   ...
-  merge: 36 partial rows -> 4 rows (0.16 ms)
+  merge: 15 partial rows -> 3 rows (0.07 ms: 0.01 ms stacking the chunks, 0.05 ms in the final query)
+  total: 3 rows in 35.22 ms
 ```
 
 Other controls: `.ooc auto|off|force`, `.ooc rows N` (fixed chunk size), Python `db.ooc`, `db.ooc_chunk_rows`,
