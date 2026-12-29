@@ -547,3 +547,25 @@ textarea {
   background: var(--paper-3);
   padding: 0 .25rem;
 }
+.wdb-ooc .strip {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 14px;
+}
+.wdb-ooc .strip i {
+  flex: 0 0 14px;
+  height: 14px;
+  background: var(--gpu);
+  opacity: 0;
+  animation: wdb-tick .25s ease-out forwards;
+}
+.wdb-ooc .strip em {
+  margin-left: .3rem;
+  font: 600 .72rem 'IBM Plex Mono', monospace;
+  color: var(--ink-2);
+}
+@keyframes wdb-tick {
+  from { opacity: 0; transform: scaleY(.2); }
+  to { opacity: 1; transform: scaleY(1); }
+}
