@@ -30,3 +30,36 @@ execution (gpu):
 Other controls: `.ooc auto|off|force`, `.ooc rows N` (fixed chunk size), Python `db.ooc`, `db.ooc_chunk_rows`,
 `db.vram_budget_mb`, and the dashboard sidebar (Out-of-core). Results report `res.chunks`, `res.chunk_rows` and
 `res.chunk_table`.
+
+## How it works
+
+1. **Plan** (`Engine::plan_ooc`). The table whose referenced columns take the most bytes is the one streamed. Every
+   other table must stay resident, so the plan is refused if those columns need more than half of the budget. Chunk
+   rows = 40% of the budget left after the resident tables, divided by the streamed table's bytes per row. The rest
+   of VRAM is working memory for the chunk's join outputs, hash tables and sort buffers.
+2. **Chunk.** `slice_table` copies rows `[begin, end)` of only the referenced columns into a table with the same
+   column layout, so the bound query runs on it unchanged. VARCHAR columns keep their whole dictionary, so codes from
+   different chunks stay comparable. The next chunk is copied on a worker thread while the current one runs.
+3. **Partial query.** Each chunk runs a rewritten query on the ordinary GPU pipeline:
+   * aggregate queries return the group keys, one partial per aggregate, and a hidden `count(*)`;
+   * plain row queries return the select items plus the ORDER BY expressions, with ORDER BY and LIMIT kept (a
+     chunk's own top-k always contains its share of the global top-k).
+4. **Merge.** The partial rows of all chunks are stacked into one small table and a final query runs on the CPU
+   engine. HAVING, ORDER BY, LIMIT and DISTINCT are applied once, here.
+5. **Release.** After each chunk its columns are evicted from the VRAM column cache, so the next chunk has room.
+
+### Why the merge is exact
+
+| Original | Per chunk | Merge |
+|---|---|---|
+| `sum(x)` | `sum(x)` | `sum` of the partial sums |
+| `count(x)`, `count(*)` | `count` | `sum` of the partial counts |
+| `min(x)`, `max(x)` | `min`, `max` | `min`, `max` of the partials |
+| `avg(x)` | `sum(x)` and `count(x)` | total sum divided by total count |
+| expression over aggregates (`sum(a)/sum(b)`) | partials of each aggregate | the same expression over the merged aggregates |
+| group key | group key | group key |
+
+Groups that no row reached (a chunk whose filter removed everything) are dropped through the hidden count. A global
+aggregate whose input is empty in every chunk keeps the engine's own empty-input answer. Floating-point sums add in a
+different order than a one-piece run, so they can differ in the last digits; the tests compare with a 1e-9 relative
+tolerance.
