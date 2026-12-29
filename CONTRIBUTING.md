@@ -29,7 +29,9 @@ Follow **Build from source** in the [README](README.md). You need a CUDA-capable
 
 ## Good first areas
 
-See [docs/ROADMAP_HYBRID_AND_OSS.md](docs/ROADMAP_HYBRID_AND_OSS.md): a CPU-only build (no NVIDIA GPU required), Parquet
+See [docs/ROADMAP_HYBRID_AND_OSS.md](docs/ROADMAP_HYBRID_AND_OSS.md). Open items in out-of-core execution (partitioned
+join for two large tables, upload/compute overlap, a measured SF10 run) are listed in
+[docs/OUT_OF_CORE.md](docs/OUT_OF_CORE.md). Other areas: a CPU-only build (no NVIDIA GPU required), Parquet
 input, Linux and CI support, NULL handling, subqueries and window functions, and morsel-split hybrid execution.
 
 ## Reporting issues
