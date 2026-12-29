@@ -530,6 +530,9 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
     return slice_table(big, op.cols[op.drive], begin, end);
   };
 
+  std::vector<double> ndv_full(big.cols.size(), 1.0);
+  for (int c : op.cols[op.drive]) ndv_full[c] = column_ndv(pq.tabs[op.drive], c);
+
   std::vector<QueryResult> parts;
   parts.reserve(op.chunks);
   size_t rows_so_far = 0;
@@ -538,6 +541,11 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
   for (int k = 0; k < op.chunks; ++k) {
     std::shared_ptr<Table> chunk = next.get();
     if (k + 1 < op.chunks) next = std::async(std::launch::async, make_chunk, k + 1);
+
+    // The chunk inherits the full column's distinct count (capped by its row count), so no chunk re-scans its columns
+    // for statistics - and a freed chunk's address, reused by the next one, cannot return a stale estimate.
+    for (int c : op.cols[op.drive])
+      seed_ndv(chunk, c, std::min(ndv_full[c], static_cast<double>(chunk->nrows)));
 
     PlannedQuery cq = sp.pq;
     cq.tabs[op.drive] = chunk;
@@ -548,6 +556,7 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
       for (int c : op.cols[op.drive]) uids.push_back(chunk->cols[c]->uid);
       gpu_->forget_columns(uids);
     }
+    forget_ndv(chunk);
     out.trace.push_back("chunk " + std::to_string(k + 1) + "/" + std::to_string(op.chunks) + ": " +
                         std::to_string(chunk->nrows) + " rows -> " + std::to_string(r.nrows) + " partial rows (" +
                         ms_str(tc.ms()) + ")");
