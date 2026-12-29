@@ -42,6 +42,7 @@ def get_db(sf: float):
         db.ensure_calibrated()  # loads the stored cost model and warms the GPU (context, kernel modules) up front,
         #                         so the first query a user runs doesn't pay one-off start-up costs
         db.jit_preload(64)      # same for the fused kernels cached on disk (module loads can stall for ~1-2 s)
+        db.default_vram_mb = db.vram_budget_mb  # remembered so the sidebar slider can restore it
     return db
 
 
