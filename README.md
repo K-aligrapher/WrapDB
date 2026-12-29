@@ -241,7 +241,9 @@ Differential tests generate TPC-H data with DuckDB on first run.
 ## ⚠️ Current limitations
 
 No NULLs, inner equi-joins only, DECIMAL stored as DOUBLE, no subqueries or window functions, CSV input only, Windows
-and NVIDIA only. The data must fit in VRAM for GPU phases. See the roadmap for the plan.
+and NVIDIA only. One table can be streamed through VRAM, but the other tables a query reads must fit in half of the
+budget, and the data must fit in host RAM. Out-of-core has been verified by shrinking the VRAM budget on small data,
+not yet on a dataset larger than 8 GB. See the roadmap for the plan.
 
 ## 🤝 Contributing
 
