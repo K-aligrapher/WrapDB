@@ -90,4 +90,25 @@ OocPlan Engine::plan_ooc(const PlannedQuery& pq, bool for_gpu) const {
   return op;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Chunk construction
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+// Rows [begin, end) of a column as a new column. VARCHAR codes keep their meaning: the dictionary is copied whole, so
+// codes from different chunks of one column stay comparable (and mergeable).
+std::shared_ptr<Column> slice_column(const Column& c, size_t begin, size_t end) {
+  auto o = std::make_shared<Column>();
+  o->type = c.type;
+  switch (c.type) {
+    case Type::INT64: o->i64.assign(c.i64.begin() + begin, c.i64.begin() + end); break;
+    case Type::FLOAT64: o->f64.assign(c.f64.begin() + begin, c.f64.begin() + end); break;
+    default: o->i32.assign(c.i32.begin() + begin, c.i32.begin() + end); break;
+  }
+  if (c.type == Type::VARCHAR) o->dict = c.dict;
+  return o;
+}
+
+}  // namespace
+
 }  // namespace warpdb
