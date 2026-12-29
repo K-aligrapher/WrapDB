@@ -62,6 +62,9 @@ def main():
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--exe", default=os.path.join(dt.ROOT, "build", "release", "warpdb.exe"))
     ap.add_argument("--out", default=os.path.join(dt.ROOT, "docs", "PLACEMENT_EVAL.md"))
+    ap.add_argument("--vram", type=float, default=0,
+                    help="cap the VRAM column budget in MB: queries that no longer fit are streamed in chunks, "
+                         "so this evaluates the optimizer's out-of-core pricing (0 = the real budget)")
     args = ap.parse_args()
 
     duck = duckdb.connect()
