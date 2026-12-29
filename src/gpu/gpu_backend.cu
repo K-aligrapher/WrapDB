@@ -1219,13 +1219,15 @@ std::optional<AggOutput> jit_aggregate(Engine& eng, const PlannedQuery& pq, GpuC
 // ------------------------------------------------------------------------------------------------
 struct GpuBackend::Impl {
   ColumnCache cache;
+  size_t default_budget = 0;
   bool jit_enabled = true;
   size_t jit_min_rows = 200000;
   size_t jit_force_cap = 0;
   Impl() {
     size_t free_b = 0, total_b = 0;
     cudaMemGetInfo(&free_b, &total_b);
-    cache.set_budget(static_cast<size_t>(free_b * 0.6));
+    default_budget = static_cast<size_t>(free_b * 0.6);
+    cache.set_budget(default_budget);
   }
 };
 
@@ -1253,6 +1255,9 @@ JitStats GpuBackend::jit_stats() const { return JitRuntime::instance().stats(); 
 size_t GpuBackend::jit_preload(size_t max_kernels) { return JitRuntime::instance().preload(max_kernels); }
 bool GpuBackend::column_resident(const Column& c) const { return impl_->cache.resident(c); }
 size_t GpuBackend::cache_budget_bytes() const { return impl_->cache.budget(); }
+void GpuBackend::set_cache_budget(size_t bytes) {
+  impl_->cache.set_budget(bytes ? bytes : impl_->default_budget);
+}
 void GpuBackend::forget_columns(const std::vector<uint64_t>& uids) {
   for (uint64_t u : uids) impl_->cache.erase(u);
 }

@@ -28,6 +28,7 @@ class GpuBackend : public Backend {
   void drop_cache() override;  // evict all resident columns (to measure cold queries)
   bool column_resident(const Column& c) const override;
   size_t cache_budget_bytes() const override;
+  void set_cache_budget(size_t bytes) override;  // 0 = 60% of the free VRAM at start-up (the default)
   void forget_columns(const std::vector<uint64_t>& uids) override;
   std::string fingerprint() const override;
   bool measure_hardware(HwProfile& hw) override;
