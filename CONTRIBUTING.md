@@ -14,7 +14,10 @@ Follow **Build from source** in the [README](README.md). You need a CUDA-capable
 2. Run the Python and dashboard tests: `.\.venv\Scripts\python -m pytest tests`
 3. If you touched the SQL path (parser, CPU or GPU executor, optimizer, JIT), run the differential test against DuckDB:
    `.\.venv\Scripts\python tests\diff_test.py --sf 0.1 --device gpu` (also `--device cpu` and `--device hybrid`).
-4. If you make a performance claim, include the command and the numbers. Benchmark tables live in `docs/`.
+4. If you touched memory management, uploads or the chunked path, also run the out-of-core checks:
+   `.\.venv\Scripts\python -m pytest tests/test_ooc.py tests/test_ooc_tpch.py` and
+   `.\.venv\Scripts\python tests\diff_test.py --sf 1 --device gpu --vram 150`.
+5. If you make a performance claim, include the command and the numbers. Benchmark tables live in `docs/`.
 
 ## Guidelines
 
