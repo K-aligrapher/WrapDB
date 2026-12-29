@@ -539,7 +539,9 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
   // The next chunk is copied out of the table on a worker thread while the current one is processed.
   std::future<std::shared_ptr<Table>> next = std::async(std::launch::async, make_chunk, 0);
   for (int k = 0; k < op.chunks; ++k) {
+    Timer twait;
     std::shared_ptr<Table> chunk = next.get();
+    const double wait_ms = twait.ms();
     if (k + 1 < op.chunks) next = std::async(std::launch::async, make_chunk, k + 1);
 
     // The chunk inherits the full column's distinct count (capped by its row count), so no chunk re-scans its columns
@@ -559,7 +561,7 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
     forget_ndv(chunk);
     out.trace.push_back("chunk " + std::to_string(k + 1) + "/" + std::to_string(op.chunks) + ": " +
                         std::to_string(chunk->nrows) + " rows -> " + std::to_string(r.nrows) + " partial rows (" +
-                        ms_str(tc.ms()) + ")");
+                        ms_str(tc.ms()) + " on the " + chunk_device + ", waited " + ms_str(wait_ms) + " for the copy)");
     for (auto& st : r.stages) out.stages.push_back(st);
     rows_so_far += r.nrows;
     parts.push_back(std::move(r));
