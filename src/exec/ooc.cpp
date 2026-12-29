@@ -3,6 +3,8 @@
 // merged exactly (decomposable aggregates are re-aggregated, row sets are concatenated, sorts are redone).
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <future>
 #include <set>
 
 #include "exec/engine.h"
@@ -477,5 +479,104 @@ PlannedQuery merge_query_rows(const PartialSpec& sp, const PlannedQuery& orig, c
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------------------------------------------
+// Driver
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+std::string mb(double bytes) {
+  char b[32];
+  std::snprintf(b, sizeof b, "%.0f MB", bytes / 1e6);
+  return b;
+}
+
+std::string ms_str(double ms) {
+  char b[32];
+  std::snprintf(b, sizeof b, "%.2f ms", ms);
+  return b;
+}
+
+}  // namespace
+
+QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_device, const OocPlan& op) {
+  Timer total;
+  if (!op.ok) throw Error("out-of-core execution is not possible: " + op.why);
+  if (chunk_device == "gpu" && !gpu_) throw Error("no GPU backend available");
+  if (std::string why = ooc_unsupported(pq); !why.empty()) throw Error("out-of-core execution is not possible: " + why);
+
+  PartialSpec sp = build_partial(pq);
+  const Table& big = *pq.tabs[op.drive];
+  // A plain LIMIT (no ORDER BY) needs only the first `limit` rows, so streaming can stop early.
+  const bool early_stop = !pq.agg_mode && pq.sel.order_by.empty() && pq.sel.limit >= 0;
+
+  QueryResult out;
+  out.chunks = 0;
+  out.chunk_rows = op.chunk_rows;
+  out.chunk_table = big.name;
+  out.trace.push_back("out-of-core: streaming " + big.name + " (" + std::to_string(op.drive_rows) + " rows, " +
+                      mb(op.drive_bytes) + " referenced) in " + std::to_string(op.chunks) + " chunks of " +
+                      std::to_string(op.chunk_rows) + " rows on the " + chunk_device + "; " + mb(op.resident_bytes) +
+                      " of other tables stay resident");
+
+  auto make_chunk = [&](int k) {
+    const size_t begin = static_cast<size_t>(k) * op.chunk_rows;
+    const size_t end = std::min(begin + op.chunk_rows, op.drive_rows);
+    return slice_table(big, op.cols[op.drive], begin, end);
+  };
+
+  std::vector<QueryResult> parts;
+  parts.reserve(op.chunks);
+  size_t rows_so_far = 0;
+  // The next chunk is copied out of the table on a worker thread while the current one is processed.
+  std::future<std::shared_ptr<Table>> next = std::async(std::launch::async, make_chunk, 0);
+  for (int k = 0; k < op.chunks; ++k) {
+    std::shared_ptr<Table> chunk = next.get();
+    if (k + 1 < op.chunks) next = std::async(std::launch::async, make_chunk, k + 1);
+
+    PlannedQuery cq = sp.pq;
+    cq.tabs[op.drive] = chunk;
+    Timer tc;
+    QueryResult r = chunk_device == "gpu" ? gpu_->execute(*this, cq) : execute_cpu(cq);
+    if (chunk_device == "gpu") {  // the chunk's columns are dead: release their VRAM before the next one arrives
+      std::vector<uint64_t> uids;
+      for (int c : op.cols[op.drive]) uids.push_back(chunk->cols[c]->uid);
+      gpu_->forget_columns(uids);
+    }
+    out.trace.push_back("chunk " + std::to_string(k + 1) + "/" + std::to_string(op.chunks) + ": " +
+                        std::to_string(chunk->nrows) + " rows -> " + std::to_string(r.nrows) + " partial rows (" +
+                        ms_str(tc.ms()) + ")");
+    for (auto& st : r.stages) out.stages.push_back(st);
+    rows_so_far += r.nrows;
+    parts.push_back(std::move(r));
+    ++out.chunks;
+    if (early_stop && rows_so_far >= static_cast<size_t>(pq.sel.limit)) {
+      out.trace.push_back("LIMIT satisfied after " + std::to_string(out.chunks) + " chunks, the rest is skipped");
+      break;
+    }
+  }
+
+  // ---- merge ----
+  Timer tm;
+  bool all_empty = false;
+  if (sp.agg && sp.nkeys == 0) {
+    int64_t fed = 0;
+    for (auto& p : parts)
+      if (p.nrows) fed += p.cols[sp.n_col]->i[0];
+    all_empty = fed == 0;
+  }
+  std::shared_ptr<Table> m = merge_table(parts);
+  PlannedQuery fq = sp.agg ? merge_query_agg(sp, pq, m, all_empty) : merge_query_rows(sp, pq, m);
+  QueryResult fr = execute_cpu(fq);
+  out.trace.push_back("merge: " + std::to_string(m->nrows) + " partial rows -> " + std::to_string(fr.nrows) + " rows (" +
+                      ms_str(tm.ms()) + ")");
+  out.names = std::move(fr.names);
+  out.cols = std::move(fr.cols);
+  out.nrows = fr.nrows;
+  out.device_used = chunk_device;
+  out.ms = total.ms();
+  out.trace.push_back("total: " + std::to_string(out.nrows) + " rows in " + ms_str(out.ms));
+  return out;
+}
 
 }  // namespace warpdb
