@@ -61,6 +61,7 @@ class Backend {
   // ---- hooks used by the placement optimizer (defaults describe "no device memory") ----
   virtual bool column_resident(const Column&) const { return false; }  // is the column already in VRAM?
   virtual size_t cache_budget_bytes() const { return 0; }              // VRAM available for resident columns
+  virtual void set_cache_budget(size_t) {}                             // cap that budget (0 = restore the default)
   virtual void forget_columns(const std::vector<uint64_t>&) {}         // evict specific columns (by Column::uid)
   virtual void drop_cache() {}
   virtual std::string fingerprint() const { return ""; }                // identifies the device model
