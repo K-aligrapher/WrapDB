@@ -68,6 +68,9 @@ class PyResult {
   double ms() const { return r_.ms; }
   const std::string& device() const { return r_.device_used; }
   const std::string& phase_devices() const { return r_.phase_devices; }
+  int chunks() const { return r_.chunks; }
+  size_t chunk_rows() const { return r_.chunk_rows; }
+  const std::string& chunk_table() const { return r_.chunk_table; }
   const std::vector<std::string>& names() const { return r_.names; }
   const std::vector<std::string>& trace() const { return r_.trace; }
   const std::vector<std::string>& plan_lines() const { return r_.plan_lines; }
@@ -376,6 +379,9 @@ PYBIND11_MODULE(_warpdb, m) {
       .def_property_readonly("ms", &PyResult::ms)
       .def_property_readonly("device", &PyResult::device)
       .def_property_readonly("phase_devices", &PyResult::phase_devices)
+      .def_property_readonly("chunks", &PyResult::chunks)
+      .def_property_readonly("chunk_rows", &PyResult::chunk_rows)
+      .def_property_readonly("chunk_table", &PyResult::chunk_table)
       .def_property_readonly("names", &PyResult::names)
       .def_property_readonly("trace", &PyResult::trace)
       .def_property_readonly("plan_lines", &PyResult::plan_lines)
