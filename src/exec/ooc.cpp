@@ -111,4 +111,29 @@ std::shared_ptr<Column> slice_column(const Column& c, size_t begin, size_t end) 
 
 }  // namespace
 
+namespace {
+
+// A table with the same column layout (so bound expressions keep working) in which only the columns the query reads
+// are filled with rows [begin, end); the other columns are empty placeholders.
+std::shared_ptr<Table> slice_table(const Table& t, const std::vector<int>& used, size_t begin, size_t end) {
+  auto o = std::make_shared<Table>();
+  o->name = t.name;
+  o->names = t.names;
+  o->nrows = end - begin;
+  o->cols.resize(t.cols.size());
+  std::vector<bool> keep(t.cols.size(), false);
+  for (int c : used) keep[c] = true;
+  for (size_t c = 0; c < t.cols.size(); ++c) {
+    if (keep[c]) {
+      o->cols[c] = slice_column(*t.cols[c], begin, end);
+    } else {
+      o->cols[c] = std::make_shared<Column>();
+      o->cols[c]->type = t.cols[c]->type;
+    }
+  }
+  return o;
+}
+
+}  // namespace
+
 }  // namespace warpdb
