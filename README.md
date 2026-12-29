@@ -152,6 +152,9 @@ warpdb> SELECT l_returnflag, sum(l_quantity) FROM lineitem GROUP BY l_returnflag
 | `.decisions` | Audit log of automatic placement decisions (predicted vs actual) |
 | `.jit on\|off\|stats` | Control NVRTC pipeline fusion |
 | `.gpustats` | VRAM column cache and allocator statistics |
+| `.vram <MB>\|default` | Cap the VRAM column budget (emulates a smaller GPU) |
+| `.ooc auto\|off\|force` | Out-of-core mode: stream the largest table in chunks when it does not fit (`auto`), never, or always |
+| `.ooc rows <N>` | Fix the rows per chunk (0 = derive from the VRAM budget) |
 | `.quit` | Exit |
 
 In Python, `db.sql(q, device="hybrid:gpu,cpu,gpu")` forces a placement for one query.
