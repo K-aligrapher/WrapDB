@@ -605,10 +605,12 @@ QueryResult Engine::execute_chunked(PlannedQuery& pq, const std::string& chunk_d
     all_empty = fed == 0;
   }
   std::shared_ptr<Table> m = merge_table(parts);
+  const double stack_ms = tm.ms();
   PlannedQuery fq = sp.agg ? merge_query_agg(sp, pq, m, all_empty) : merge_query_rows(sp, pq, m);
   QueryResult fr = execute_cpu(fq);
   out.trace.push_back("merge: " + std::to_string(m->nrows) + " partial rows -> " + std::to_string(fr.nrows) + " rows (" +
-                      ms_str(tm.ms()) + ")");
+                      ms_str(tm.ms()) + ": " + ms_str(stack_ms) + " stacking the chunks, " + ms_str(tm.ms() - stack_ms) +
+                      " in the final query)");
   out.names = std::move(fr.names);
   out.cols = std::move(fr.cols);
   out.nrows = fr.nrows;
