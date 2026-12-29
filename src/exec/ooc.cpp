@@ -136,4 +136,69 @@ std::shared_ptr<Table> slice_table(const Table& t, const std::vector<int>& used,
 
 }  // namespace
 
+// ---------------------------------------------------------------------------------------------------------------
+// Partial / merge query construction
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+// Expr caches its canonical text, so a modified copy must be built field by field rather than by copy-assignment.
+ExprP rebuilt(const Expr& e, std::vector<ExprP> args) {
+  ExprP o = make_expr(e.kind);
+  o->name = e.name; o->table = e.table; o->ival = e.ival; o->fval = e.fval;
+  o->negated = e.negated; o->has_else = e.has_else; o->tbl = e.tbl; o->col = e.col;
+  o->args = std::move(args);
+  return o;
+}
+
+ExprP col_ref(const std::string& name, int col) {  // column `col` of the (single) merge table
+  ExprP e = make_expr(Expr::Col);
+  e->name = name;
+  e->tbl = 0;
+  e->col = col;
+  return e;
+}
+
+ExprP agg_of(const std::string& fn, std::vector<ExprP> args) {
+  ExprP e = make_expr(Expr::Agg);
+  e->name = fn;
+  e->args = std::move(args);
+  return e;
+}
+
+ExprP bin_of(const std::string& op, ExprP l, ExprP r) {
+  ExprP e = make_expr(Expr::Bin);
+  e->name = op;
+  e->args = {std::move(l), std::move(r)};
+  return e;
+}
+
+ExprP float_lit(double v) {
+  ExprP e = make_expr(Expr::Float);
+  e->fval = v;
+  return e;
+}
+
+ExprP int_lit(int64_t v) {
+  ExprP e = make_expr(Expr::Int);
+  e->ival = v;
+  return e;
+}
+
+void add_distinct(std::vector<ExprP>& list, const ExprP& e) {
+  for (auto& o : list)
+    if (o->str() == e->str()) return;
+  list.push_back(e);
+}
+
+void gather_aggs(const ExprP& e, std::vector<ExprP>& out) {
+  if (e->kind == Expr::Agg) { add_distinct(out, e); return; }
+  for (auto& a : e->args) gather_aggs(a, out);
+}
+
+std::string output_name(const SelectItem& it) {
+  return !it.alias.empty() ? it.alias : (it.e->kind == Expr::Col ? it.e->name : it.text);
+}
+
+}  // namespace
+
 }  // namespace warpdb
