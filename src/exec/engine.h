@@ -28,6 +28,21 @@ struct QueryResult {
   bool explain = false;                 // print plan_lines/trace instead of rows
 };
 
+// How a query would be streamed through VRAM in chunks (Engine::plan_ooc).
+struct OocPlan {
+  bool ok = false;           // the query can be chunked
+  std::string why;           // when !ok: the reason
+  int drive = -1;            // FROM index of the streamed table
+  size_t drive_rows = 0;
+  size_t chunk_rows = 0;     // rows per chunk
+  int chunks = 0;
+  double drive_bytes = 0;    // referenced columns of the streamed table, in VRAM bytes
+  double resident_bytes = 0; // referenced columns of every other table (must stay resident)
+  double total_bytes = 0;    // drive_bytes + resident_bytes
+  bool needed = false;       // total_bytes exceeds the VRAM budget
+  std::vector<std::vector<int>> cols;  // referenced columns per FROM table
+};
+
 // Device of each execution phase (scan, join, tail): "cpu" or "gpu".
 using PhaseDevices = std::array<std::string, PH_COUNT>;
 std::string phase_devices_str(const PhaseDevices& d);   // "gpu,cpu,cpu"
