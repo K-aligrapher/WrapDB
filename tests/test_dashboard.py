@@ -84,3 +84,20 @@ def test_benchmark_tab_runs_and_charts(app):
     frames = [d.value for d in app.dataframe if "geomean" in list(d.value.index)]
     assert frames, "benchmark table with a geomean row expected"
     assert {"Q6", "Q14", "geomean"} <= set(frames[0].index)
+
+
+def test_forced_streaming_shows_the_out_of_core_note(app):
+    if not warpdb.connect().has_gpu:
+        pytest.skip("no GPU")
+    app.selectbox(key="device").select("gpu")
+    app.selectbox(key="ooc_mode").select("force")
+    app.text_area(key="sql").set_value("select l_returnflag, count(*) as n from lineitem group by l_returnflag")
+    _button(app, "Run").click()
+    app.run()
+    try:
+        assert not app.exception, [e.value for e in app.exception]
+        assert any("Streamed in" in m.value for m in app.markdown), "out-of-core note expected"
+        assert "streamed lineitem" in [m for m in app.metric if m.label == "Ran on"][0].help
+    finally:
+        app.selectbox(key="ooc_mode").select("auto")
+        app.run()
