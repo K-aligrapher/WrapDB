@@ -239,4 +239,60 @@ std::string ooc_unsupported(const PlannedQuery& pq) {
 
 }  // namespace
 
+namespace {
+
+// Per-chunk query of an aggregate query: group keys, then one partial per aggregate (avg becomes sum + count) and a
+// hidden count(*). HAVING, ORDER BY, LIMIT and DISTINCT are applied once, after the merge, never per chunk.
+PartialSpec build_partial_agg(const PlannedQuery& pq) {
+  PartialSpec sp;
+  sp.agg = true;
+  sp.pq = pq;
+  Select& s = sp.pq.sel;
+  sp.keys = pq.sel.group_by;
+  sp.nkeys = static_cast<int>(sp.keys.size());
+  for (auto& it : pq.sel.items) sp.names.push_back(output_name(it));
+
+  std::vector<SelectItem> items;
+  auto add_item = [&](const ExprP& e, const std::string& alias) {
+    SelectItem it;
+    it.e = e;
+    it.alias = alias;
+    it.text = e->str();
+    items.push_back(it);
+    return static_cast<int>(items.size()) - 1;
+  };
+  for (int i = 0; i < sp.nkeys; ++i) add_item(sp.keys[i], "__k" + std::to_string(i));
+
+  int j = 0;
+  for (auto& a : pq.aggs) {
+    sp.orig_aggs.push_back(a);
+    AggPart part;
+    part.fn = a->name;
+    if (a->name == "avg") {
+      part.a = add_item(agg_of("sum", a->args), "__s" + std::to_string(j));
+      part.b = add_item(agg_of("count", a->args), "__c" + std::to_string(j));
+    } else {
+      part.a = add_item(a, "__a" + std::to_string(j));
+    }
+    sp.parts.push_back(part);
+    ++j;
+  }
+  sp.n_col = add_item(agg_of("count", {make_expr(Expr::Star)}), "__n");
+
+  s.items = items;
+  s.having = nullptr;
+  s.order_by.clear();
+  s.limit = -1;
+  s.distinct = false;
+  s.star = false;
+  s.explain = false;
+  s.analyze = false;
+  sp.pq.aggs.clear();
+  for (auto& it : items) gather_aggs(it.e, sp.pq.aggs);
+  sp.pq.agg_mode = true;
+  return sp;
+}
+
+}  // namespace
+
 }  // namespace warpdb
