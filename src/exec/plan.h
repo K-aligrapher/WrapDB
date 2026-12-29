@@ -68,6 +68,11 @@ class Backend {
   virtual bool measure_hardware(HwProfile&) { return false; }          // PCIe / launch micro-benchmarks
 };
 
+// Columns a query reads, per FROM table: result[t] is the sorted list of column indexes of tabs[t].
+std::vector<std::vector<int>> referenced_columns(const PlannedQuery& pq);
+// Bytes a column occupies in VRAM (4 or 8 per row; VARCHAR is stored as 4-byte dictionary codes).
+size_t device_bytes(const Column& c);
+
 // Number of distinct (table, column) pairs referenced by the expressions.
 int distinct_columns(const std::vector<ExprP>& exprs);
 // Number of operator nodes (arithmetic, comparisons, CASE, ...) the expressions evaluate per row.
