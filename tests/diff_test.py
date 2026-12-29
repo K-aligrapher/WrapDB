@@ -173,6 +173,8 @@ def main():
     ap.add_argument("-k", default="", help="only run queries whose name contains this")
     ap.add_argument("--device", default="cpu", help="WarpDB execution device: cpu | gpu | auto | hybrid | hybrid:<scan>,<join>,<tail>")
     ap.add_argument("--jit", default="on", choices=["on", "off"], help="GPU JIT pipeline fusion (on = compile for every size)")
+    ap.add_argument("--ooc-rows", type=int, default=0, help="force out-of-core execution with this many rows per chunk")
+    ap.add_argument("--vram", type=float, default=0, help="cap the VRAM column budget in MB (emulates a smaller GPU)")
     args = ap.parse_args()
 
     ddir = os.path.join(ROOT, "data", f"tpch_sf{args.sf}")
