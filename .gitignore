@@ -24,3 +24,4 @@ gtest_*.txt
 # documents (reports are shared separately)
 *.pdf
 *.docx
+*.pptx
